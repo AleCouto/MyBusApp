@@ -1,0 +1,32 @@
+.metro-line-swatch {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+}
+
+.metro-line-azul {
+    background-color: #0072bc;
+    color: #fff;
+}
+
+.metro-line-amarela {
+    background-color: #ffd100;
+    color: #212529;
+}
+
+.metro-line-verde {
+    background-color: #007a3d;
+    color: #fff;
+}
+
+.metro-line-vermelha {
+    background-color: #d0001b;
+    color: #fff;
+}
+
+.metro-line-other {
+    background-color: #6c757d;
+    color: #fff;
+}

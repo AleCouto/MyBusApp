@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Verificado: 2026-11-10 @ `5549968`
+> Verificado: 2026-12-02 @ `6f59081`
 >
 > Descreve como o código **está**, não como devia estar. Se alterares a
 > estrutura, atualiza este ficheiro no mesmo commit. As regras de estilo e as
@@ -61,6 +61,21 @@ Pages/Trains.razor
 - As partidas são derivadas do GTFS estático (calendário, exceções, horas
   superiores a 24h) e agrupadas por estação e destino.
 
+## 3.1 Consulta do Metropolitano de Lisboa
+
+```text
+Pages/Metro.razor
+  → IMetroService / MetroLisboaService
+  → GtfsTrainService (composição sobre o motor estático)
+```
+
+- `IMetroService` é específico do modo Metro e não reutiliza `ITrainService`.
+- O realtime oficial exige token Bearer e não é exposto numa aplicação sem
+  backend; a integração usa apenas dados estáticos GTFS.
+- A página permite consulta manual e guardar favoritos por estação e destino.
+- As linhas vêm do manifesto GTFS; o filtro de linha limita estações e
+  destinos, e as partidas distinguem as linhas pela cor.
+
 ## 4. Dados estáticos GTFS → JSON
 
 - `Tools/GtfsDataGenerator` é uma consola offline. **Nunca** se processa um ZIP
@@ -75,7 +90,7 @@ Pages/Trains.razor
   `ITrainService`.
 - Os dados vivem em `wwwroot/data/<operador>/` e a base URL vem da
   configuração (`Apis:Carris:StaticDataBaseUrl`, `Apis:Cp`,
-  `Apis:Fertagus`), para poder apontar para CDN em produção.
+  `Apis:Fertagus`, `Apis:MetroLisboa`), para poder apontar para CDN em produção.
 - O procedimento operacional está em
   [`.github/skills/gtfs-pipeline/SKILL.md`](../.github/skills/gtfs-pipeline/SKILL.md).
 
@@ -112,6 +127,7 @@ Pages/Trains.razor
 | `IBusService` | `TransitlandService` | scoped |
 | `ITrainService` | `CpService` (fábrica) | scoped |
 | `ITrainService` | `FertagusService` (fábrica) | scoped |
+| `IMetroService` | `MetroLisboaService` (fábrica) | scoped |
 | `FavoriteStore` | `FavoriteStore` | scoped |
 | `BusServiceRouter` | `BusServiceRouter` | scoped |
 | `HttpClient` | base address do host | scoped |

@@ -49,6 +49,13 @@ builder.Services.AddScoped<ITrainService>(sp =>
 		new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) },
 		sp.GetRequiredService<AppLogger>()));
 
+// Metropolitano de Lisboa — serviço de horários estáticos
+builder.Services.AddScoped<IMetroService>(sp =>
+	new MetroLisboaService(
+		new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) },
+		apiSettings.MetroLisboa.StaticDataBaseUrl,
+		sp.GetRequiredService<AppLogger>()));
+
 builder.Services.AddScoped<FavoriteStore>();
 builder.Services.AddScoped<BusServiceRouter>();
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });

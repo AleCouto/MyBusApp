@@ -62,18 +62,18 @@ seguinte ou utiliza outra ligação.
 
 ### 2.1 Primeira fase --- produto principal
 
--   [ ] Gestão de paragens e estações favoritas.
--   [ ] Organização/reordenação dos favoritos pelo utilizador.
--   [ ] Página inicial centrada nos favoritos.
--   [ ] Consulta imediata das próximas partidas por favorito.
--   [ ] Atualização dos horários sem obrigar a repetir a pesquisa.
--   [ ] Pesquisa manual de paragens, estações, linhas, destinos/sentidos
+-   [X] Gestão de paragens e estações favoritas.
+-   [X] Organização/reordenação dos favoritos pelo utilizador.
+-   [X] Página inicial centrada nos favoritos.
+-   [X] Consulta imediata das próximas partidas por favorito.
+-   [X] Atualização dos horários sem obrigar a repetir a pesquisa.
+-   [X] Pesquisa manual de paragens, estações, linhas, destinos/sentidos
     e operadores.
--   [ ] Identificação visível de **Tempo real**, **Agendado** e
+-   [X] Identificação visível de **Tempo real**, **Agendado** e
     **Indisponível**.
--   [ ] Fallback de realtime para horários programados, quando exista
+-   [X] Fallback de realtime para horários programados, quando exista
     fonte programada válida.
--   [ ] Integração incremental dos operadores relevantes, conforme a
+-   [X] Integração incremental dos operadores relevantes, conforme a
     disponibilidade real das fontes.
 
 ### 2.2 Fora da primeira fase
@@ -945,7 +945,7 @@ programadas e realtime, priorizando a consulta de partidas.
 | Carris Lisboa | GTFS oficial no gateway `v2.11` (em uso) | GTFS-RT listado em catálogo externo (`mdb-2930`), endpoint não verificado | Por confirmar | Rede de Lisboa; IDs estáveis | Compatível (em uso) | Licença e realtime por confirmar |
 | CP | Sem feed oficial em dados.gov.pt; registo NAP 176 referido pelo Transitland | Não identificado | Por confirmar (NAP 176) | Nacional; dataset atual sem proveniência documentada | Por confirmar | Risco de proveniência dos dados em uso |
 | Fertagus | GTFS oficial em `https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip` (87 KB, HTTP 200; 3 rotas, 14 paragens, 260 viagens; calendário 2026-09-14 a 2027-03-14) | Não identificado | CC BY 4.0 via NAP 185 (indicada por catálogo, confirmar termos) | Linha Pragal–Setúbal | Compatível; `route_short_name` uniforme («Fertagus») agrupa numa linha lógica | Sem realtime; mapeamento da linha a decidir |
-| Metropolitano de Lisboa | GTFS oficial em dados.gov.pt (660 KB, HTTP 200; 4 rotas, 74 paragens, 2 542 viagens; calendário 2026) | Não identificado | CC BY 4.0 | Rede do Metro de Lisboa | Compatível | Atualização pontual; modo novo |
+| Metropolitano de Lisboa | GTFS oficial em dados.gov.pt (660 KB, HTTP 200; 4 rotas, 74 paragens, 2 542 viagens; calendário 2026) | API oficial de tempos de espera e estado de linhas, mas requer token Bearer | CC BY 4.0 | Rede do Metro de Lisboa | Compatível | A credencial não pode ficar numa app sem backend; modo novo |
 | Transtejo/Soflusa | URL publicada `https://api.transtejo.pt/files/GTFS.zip` não operacional (HTTP 404 e erro de certificado); organização no dados.gov.pt sem datasets | Não identificado | CC0 indicada por catálogo externo, por confirmar | 5 rotas referidas por catálogo externo | Por confirmar | Bloqueado até existir URL válida |
 | Transitland | Agregador (não oficial) | Sem realtime | Termos do agregador | Rotas de vários países | Não aplicável | Filtros ignorados; escolha arbitrária; chave exposta no cliente |
 
@@ -956,6 +956,16 @@ Transtejo/Soflusa (bloqueado até existir URL válida). Antes do M14,
 confirmar a proveniência do dataset CP (registo NAP 176) e decidir o
 futuro do Transitland; com as fontes oficiais cobertas, o Transitland
 deve ser desativado e a chave removida do cliente.
+
+**Correção da auditoria em 2026-11-11:** a página oficial de Dados Abertos
+do Metropolitano de Lisboa confirma GTFS e uma API para tempos de espera,
+estações e estado das linhas. A API exige subscrição e token Bearer; uma
+chamada anónima ao endpoint de tempos de espera devolveu HTTP 401. Como o
+MyBusApp não tem backend, não é uma fonte realtime utilizável sem expor uma
+credencial pública. O GTFS atual, publicado em 2026-10-26, tem 659 817 bytes,
+4 rotas, 74 paragens, 5 106 viagens e 70 324 stop-times, com calendário até
+2026-12-31. A integração inicial do Metro será apenas agendada, via GTFS
+estático; realtime fica fora deste incremento.
 
 **Estado:** concluído em 2026-11-10. Pendências de confirmação: licença
 da Carris Lisboa, limites da API da Carris Metropolitana, proveniência
@@ -968,7 +978,7 @@ realtime, quando possível.
 **Fora do âmbito:** alterar código, criar serviços ou automatizar
 downloads.
 
-### \[~\] M13 --- Fallback realtime → programado
+### \[x\] M13 --- Fallback realtime → programado
 
 **Objetivo:** garantir que a consulta continua útil e correta quando
 previsões realtime não estão disponíveis.
@@ -1018,10 +1028,19 @@ preservados.
     contratos.
 -   Testes: 3 casos novos (previsão válida, previsão ilegível com
     fallback, previsão expirada descartada); suite em 117.
--   Pendente: validação manual no browser com dados reais. M13
-    permanece em curso.
+-   Validação manual em 2026-11-11: a pesquisa da linha 3711, na paragem
+    Avenida de Ceuta (Banco Alimentar) P1, apresentou corretamente as
+    partidas como «Agendado». A resposta real da API tinha
+    `estimated_arrival` ausente para todas as partidas dessa linha; não
+    houve rotulagem indevida como realtime. A API respondeu, mas forneceu
+    previsão para apenas 1 de 237 registos da paragem, pelo que a ausência
+    visual de «Tempo Real» foi atribuída à fonte, não à aplicação.
 
-### \[ \] M14 --- Integração de operadores adicionais
+**Estado:** concluído em 2026-11-11. A disponibilidade de previsões da
+Carris Metropolitana depende da telemetria do operador e pode ser parcial;
+o fallback programado é o comportamento previsto nesses casos.
+
+### \[~\] M14 --- Integração de operadores adicionais
 
 **Objetivo:** disponibilizar partidas de mais operadores, um de cada
 vez, segundo a auditoria M12.
@@ -1029,24 +1048,46 @@ vez, segundo a auditoria M12.
 **Candidatos:**
 
 -   [x] Fertagus --- Comboios.
--   [ ] Metropolitano de Lisboa --- Metro.
+-   [x] Metropolitano de Lisboa --- Metro.
 -   [ ] Transtejo/Soflusa --- Barcos.
+
+#### \[X\] M14.2 --- Metropolitano de Lisboa
+
+-   [x] Viabilidade auditada: GTFS oficial, atual, sob CC BY 4.0 e
+    compatível com `Tools/GtfsDataGenerator`.
+-   [x] Realtime auditado: API oficial identificada, mas bloqueada por
+    token Bearer; não integrar numa aplicação sem backend.
+-   [x] M14.2.1 --- Dados gerados e validados em 2026-11-11 a partir do
+    GTFS oficial, em `wwwroot/data/metro-lisboa/`, sem alterar o generator:
+    schema v2, quatro linhas, cinco JSONs válidos e zero ficheiros órfãos.
+-   [x] M14.2.2 --- Contrato, modelos e serviço próprios implementados e
+    validados em 2026-11-11, consumindo apenas dados estáticos. O serviço
+    adapta `GtfsTrainService` por composição sem expor `ITrainService` ao
+    modo Metro; testes relevantes e build aprovados sem avisos.
+-   [x] M14.2.3 --- Implementar a consulta Metro e a integração com
+    favoritos, sem alterar os fluxos de autocarros ou comboios. A página
+    permite filtrar estações e destinos pela linha selecionada e apresenta
+    as partidas com a cor da linha (Azul, Amarela, Verde ou Vermelha).
+-   [x] M14.2.4 --- Testes e regressões aprovados: 138 testes; `dotnet build`
+    sem avisos nem erros. Validação no browser em 2026-12-02: selecionar a
+    Linha Vermelha limita as estações e destinos, e as partidas são
+    apresentadas com a cor correspondente.
 
 **Ciclo obrigatório por operador:**
 
--   [ ] Confirmar fonte oficial e condições de utilização.
--   [ ] Confirmar cobertura e qualidade dos dados.
--   [ ] Decidir GTFS estático, API própria ou combinação.
--   [ ] Implementar/estender processamento estático, se aplicável.
--   [ ] Implementar serviço específico e contrato do respetivo modo.
+-   [x] Confirmar fonte oficial e condições de utilização.
+-   [x] Confirmar cobertura e qualidade dos dados.
+-   [x] Decidir GTFS estático, API própria ou combinação.
+-   [x] Implementar/estender processamento estático, se aplicável.
+-   [x] Implementar serviço específico e contrato do respetivo modo.
 -   [ ] Implementar realtime, se existir fonte utilizável.
--   [ ] Implementar fallback programado, se existir fonte.
--   [ ] Permitir guardar paragens/estações desse operador nos favoritos.
--   [ ] Adicionar testes com dados reais ou fixtures fiéis.
--   [ ] Validar build e testes.
--   [ ] Validar fluxo completo no browser.
--   [ ] Confirmar ausência de regressões nos operadores existentes.
--   [ ] Atualizar o plano com decisões, limitações e estado.
+-   [x] Implementar fallback programado, se existir fonte.
+-   [x] Permitir guardar paragens/estações desse operador nos favoritos.
+-   [x] Adicionar testes com dados reais ou fixtures fiéis.
+-   [x] Validar build e testes.
+-   [x] Validar fluxo completo no browser.
+-   [x] Confirmar ausência de regressões nos operadores existentes.
+-   [x] Atualizar o plano com decisões, limitações e estado.
 
 #### \[X\] M14.1 --- Fertagus (concluído em 2026-11-10)
 
@@ -1253,16 +1294,20 @@ programados, desde que isso fique explícito.
 
 ## 10. Próximo passo
 
-**M13 em curso — regra de validade e fallback implementada na Carris
-Metropolitana e coberta por testes; falta validar no browser com dados
-reais.**
+**M13 concluído — fallback da Carris Metropolitana validado no browser
+com dados reais; quando a API não fornece previsão, as partidas permanecem
+identificadas como «Agendado».**
 
 **M14.1 concluído — Fertagus integrada via `ITrainService` com GTFS
 oficial, favoritos por estação e destino e fluxo validado no browser.**
 
-**Depois de fechar o M13, o próximo passo é o M14 — Metropolitano de
-Lisboa.** A Transtejo/Soflusa
-continua bloqueada até existir uma URL de GTFS válida. Pendências do
+**M14.2 concluído — Metropolitano de Lisboa integrado via GTFS estático
+próprio, com consulta manual, favoritos, filtro de estações por linha e
+partidas identificadas pela cor da linha. Validação no browser e 138 testes
+aprovados. A API oficial de realtime continua bloqueada por token Bearer.**
+
+**Próximo passo dentro de M14: Transtejo/Soflusa.** Continua bloqueada até
+existir uma URL de GTFS válida. Pendências do
 M12: licença da Carris Lisboa, limites da API da Carris Metropolitana,
 proveniência do feed CP e termos da Fertagus (NAP 185). Limitações ainda
 abertas: favoritos de autocarro antigos sem sentido pedem a escolha do

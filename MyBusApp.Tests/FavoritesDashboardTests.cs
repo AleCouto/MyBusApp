@@ -672,6 +672,55 @@ public sealed class FavoritesDashboardTests
     }
 
     [Fact]
+    public async Task Dashboard_LoadsMetroLisboaFavoritesWithScheduledDepartures()
+    {
+        TransitFavorite[] favorites =
+        [
+            new(
+                FavoriteTransportMode.Metro,
+                FavoriteProvider.MetroLisboa,
+                "central",
+                "Centro",
+                DestinationId: "central-airport")
+        ];
+        var json = JsonSerializer.Serialize(favorites, new JsonSerializerOptions
+        {
+            Converters = { new JsonStringEnumConverter() }
+        });
+        var metroService = new FavoriteMetroService();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["FavoritesDashboard:RefreshIntervalSeconds"] = "300"
+            })
+            .Build());
+        services.AddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddSingleton<IJSRuntime>(new MemoryJsRuntime(json));
+        services.AddSingleton<FavoriteStore>();
+        services.AddSingleton<AppLogger>();
+        services.AddSingleton<IMetroService>(metroService);
+        services.AddSingleton<BusServiceRouter>();
+        await using var provider = services.BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
+
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var component = await renderer.RenderComponentAsync<FavoritesDashboard>();
+            return component.ToHtmlString();
+        });
+
+        Assert.Equal(["central-airport"], metroService.RequestedDirectionIds);
+        Assert.Contains("Metropolitano de Lisboa · Metro", html);
+        Assert.Contains("Centro", html);
+        Assert.Contains("Aeroporto", html);
+        Assert.Contains("12:05", html);
+        Assert.Contains("Agendado", html);
+        Assert.Contains("href=\"/metro?station=central&amp;destination=central-airport\"", html);
+    }
+
+    [Fact]
     public async Task Dashboard_LoadsFertagusFavoritesWithTheFertagusService()
     {
         TransitFavorite[] favorites =
@@ -983,6 +1032,36 @@ public sealed class FavoritesDashboardTests
         }
 
         public void ReleaseRefresh() => _releaseRefresh.TrySetResult();
+    }
+
+    private sealed class FavoriteMetroService : IMetroService
+    {
+        public List<string> RequestedDirectionIds { get; } = [];
+        public string OperatorName => "Metropolitano de Lisboa";
+
+        public Task<List<MetroLine>> GetLinesAsync()
+            => Task.FromResult(new List<MetroLine> { new("Az", "Azul") });
+
+        public Task<List<MetroStation>> GetStationsAsync()
+            => Task.FromResult(new List<MetroStation> { new("central", "Centro") });
+
+        public Task<List<MetroStation>> GetStationsForLineAsync(string lineId)
+            => Task.FromResult(new List<MetroStation> { new("central", "Centro") });
+
+        public Task<List<MetroDirection>> GetDirectionsAsync(string stationId, string? lineId = null)
+        {
+            RequestedDirectionIds.Add("central-airport");
+            return Task.FromResult(new List<MetroDirection>
+            {
+                new("central-airport", "Centro → Aeroporto")
+            });
+        }
+
+        public Task<List<MetroDeparture>> GetDeparturesAsync(string stationId, string directionId)
+            => Task.FromResult(new List<MetroDeparture>
+            {
+                new("Az", "Aeroporto", "12:05")
+            });
     }
 
     private sealed class FavoriteFertagusService : ITrainService

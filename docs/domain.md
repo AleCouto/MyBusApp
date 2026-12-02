@@ -1,6 +1,6 @@
 # Domínio
 
-> Verificado: 2026-11-10 @ `5549968`
+> Verificado: 2026-12-02 @ `6f59081`
 >
 > Semântica dos conceitos que o código modela: o que é um operador, o que
 > distingue tempo real de agendado e o que identifica um favorito. O estado
@@ -11,7 +11,7 @@
 
 | Termo | Significado neste projeto |
 |---|---|
-| **Modo** | Autocarro, comboio, metro, barco. Determina o contrato (`IBusService` ou `ITrainService`) e a experiência da página. |
+| **Modo** | Autocarro, comboio, metro, barco. Determina o contrato específico e a experiência da página. |
 | **Operador** | Empresa que presta o serviço (Carris Metropolitana, Carris Lisboa, CP, Fertagus). |
 | **Fonte** | Origem técnica dos dados: API, feed GTFS, agregador. Pode não ser um operador. |
 | **Provider** | Identificador técnico interno usado para roteamento e para a identidade dos favoritos. Não é, por si, um nome para mostrar ao utilizador. |
@@ -26,6 +26,7 @@ inventa um nome.
 
 - `IBusService` — autocarros: resolver linha, sentidos, paragens e chegadas.
 - `ITrainService` — comboios: estações, destinos e partidas.
+- `IMetroService` — Metro de Lisboa: estações, destinos e partidas agendadas.
 - Não existe contrato universal de transportes, nem router multimodal. Um modo
   novo acrescenta o seu contrato ou reutiliza um existente; não cria uma camada
   que una tudo.
@@ -40,6 +41,7 @@ A distinção é uma promessa ao utilizador e não pode ser aproximada.
 |---|---|---|
 | Autocarro | `BusArrival.IsRealTime` | "Tempo Real" (verde) ou "Agendado" |
 | Comboio | `TrainDeparture` não tem flag | Sempre "Agendado" |
+| Metro | `MetroDeparture` não tem flag | Sempre "Agendado" |
 
 - Na Carris Metropolitana, `IsRealTime` vem da previsão da API.
 - Carris Lisboa, CP, Fertagus e Transitland servem horários planeados; as
@@ -79,9 +81,10 @@ identificadores, porque os nomes mudam e não são únicos.
 |---|---|---|
 | Autocarro | `Provider` + `StopId` + `LineNumber` (número público) + `DirectionId` | Uma linha numa paragem, num sentido |
 | Comboio | `Provider` + `StopId` (estação) + `DestinationId` | Uma estação, com partidas agregadas por destino |
+| Metro | `Provider` + `StopId` (estação) + `DestinationId` | Uma estação do Metro, com partidas agregadas por destino |
 
-- `FavoriteProvider` tem cinco valores (os três providers de autocarro mais CP
-  e Fertagus); `BusProvider` tem três. São enums diferentes de propósito: um
+- `FavoriteProvider` inclui os providers de autocarro, CP, Fertagus e
+  Metropolitano de Lisboa; `BusProvider` tem três. São enums diferentes de propósito: um
   identifica o contrato, o outro identifica a origem guardada.
 - O número público da linha é o que o utilizador escreve; o `Id` interno do
   provider não serve para isso.
@@ -96,7 +99,8 @@ identificadores, porque os nomes mudam e não são únicos.
   `BusServiceRouter`.
 - Comboio com GTFS → herda `GtfsTrainService` e regista-se como
   `ITrainService`.
-- Um modo sem fonte real (metro, barco) fica como indisponível; não se cria
+- Metro pode integrar GTFS estático quando não houver realtime seguro; um modo
+  sem fonte real (por exemplo barco) fica como indisponível; não se cria
   serviço, horário nem previsão fictícia.
 - A decisão de integrar exige uma ficha por operador (oficialidade, licença,
   cobertura, formato, realtime). O modelo está na secção 8 do

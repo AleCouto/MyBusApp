@@ -28,7 +28,8 @@ externa é traduzida para modelos de domínio próprios.
 
 A resolução de autocarros passa pelo `BusServiceRouter`, que tenta os providers
 por prioridade. CP e Fertagus são serviços ferroviários e não são modelados
-como autocarro; metro e barcos existem apenas como modos indisponíveis.
+como autocarro. O Metropolitano de Lisboa usa horários estáticos GTFS e barcos
+continuam sem integração porque não existe uma fonte real utilizável.
 
 Detalhe técnico completo (DI, fluxos, dados estáticos, testes):
 [`docs/architecture.md`](docs/architecture.md).
@@ -42,7 +43,8 @@ Detalhe técnico completo (DI, fluxos, dados estáticos, testes):
 - [x] **Filtros Dinâmicos:** Carregamento em cascata (Linha -> Sentido -> Paragem).
 - [x] **Filtro por País:** Transitland limitado a Portugal (configurável em `appsettings.json`).
 - [x] **Suporte a Horários GTFS:** Parsing de horas noturnas (>24h) para o fuso horário de Lisboa.
-- [ ] **Metro e Barcos:** Sem providers reais integrados.
+- [x] **Metro de Lisboa:** Horários estáticos GTFS integrados; realtime bloqueado por token.
+- [ ] **Barcos:** Sem provider real integrado.
 - [ ] **Sincronização de favoritos:** Os favoritos permanecem neste browser e não sincronizam entre dispositivos.
 
 ## 🌐 APIs Disponíveis
@@ -207,6 +209,7 @@ MyBusApp/
 ├── Services/
 │   ├── IBusService.cs            # Contrato dos providers de autocarros
 │   ├── ITrainService.cs          # Contrato ferroviário
+│   ├── IMetroService.cs          # Contrato do Metro
 │   ├── BusServiceRouter.cs       # Prioridade e fallback entre autocarros
 │   ├── CarrisMetropolitanaService.cs
 │   ├── CarrisLisboaService.cs

@@ -174,6 +174,11 @@ public sealed class FavoriteStore(IJSRuntime jsRuntime)
                 string.IsNullOrWhiteSpace(favorite.LineNumber) &&
                 favorite.DirectionId is null &&
                 (favorite.DestinationId is null || !string.IsNullOrWhiteSpace(favorite.DestinationId)),
+            FavoriteTransportMode.Metro =>
+                favorite.Provider == FavoriteProvider.MetroLisboa &&
+                string.IsNullOrWhiteSpace(favorite.LineNumber) &&
+                string.IsNullOrWhiteSpace(favorite.DirectionId) &&
+                !string.IsNullOrWhiteSpace(favorite.DestinationId),
             _ => false
         };
     }

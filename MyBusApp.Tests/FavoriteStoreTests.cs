@@ -142,6 +142,25 @@ public sealed class FavoriteStoreTests
     }
 
     [Fact]
+    public async Task MetroFavorites_AreUniqueByStationAndDestination()
+    {
+        var store = new FavoriteStore(new MemoryJsRuntime());
+        var airportDirection = new TransitFavorite(
+            FavoriteTransportMode.Metro,
+            FavoriteProvider.MetroLisboa,
+            "central",
+            "Centro",
+            DestinationId: "central-airport");
+        var caisDirection = airportDirection with { DestinationId = "central-cais" };
+
+        Assert.True(await store.AddAsync(airportDirection));
+        Assert.True(await store.AddAsync(caisDirection));
+        Assert.False(await store.AddAsync(airportDirection));
+
+        Assert.Equal([airportDirection, caisDirection], await store.LoadAsync());
+    }
+
+    [Fact]
     public async Task TrainFavorites_StayDistinctAcrossOperatorsForTheSameStationAndDestination()
     {
         var store = new FavoriteStore(new MemoryJsRuntime());

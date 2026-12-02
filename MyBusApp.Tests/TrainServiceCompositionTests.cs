@@ -29,7 +29,7 @@ public sealed class TrainServiceCompositionTests
         var trainServices = scope.ServiceProvider.GetServices<ITrainService>().ToList();
 
         Assert.Equal(["CP", "Fertagus"], trainServices.Select(service => service.OperatorName));
-        Assert.All(trainServices, service => Assert.IsNotType<IBusService>(service));
+        Assert.All(trainServices, service => Assert.IsNotAssignableFrom<IBusService>(service));
     }
 
     [Fact]
@@ -48,5 +48,24 @@ public sealed class TrainServiceCompositionTests
 
         var routerConstructor = typeof(BusServiceRouter).GetConstructors().Single();
         Assert.Equal(typeof(IEnumerable<IBusService>), routerConstructor.GetParameters()[0].ParameterType);
+    }
+
+    [Fact]
+    public void MetroServices_ComposesMetroLisboaAsRegisteredMetroOperator()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<AppLogger>();
+        services.AddScoped<IMetroService>(sp => new MetroLisboaService(
+            new HttpClient { BaseAddress = new Uri("https://static.test/") },
+            "data/metro-lisboa/",
+            sp.GetRequiredService<AppLogger>()));
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var metroServices = scope.ServiceProvider.GetServices<IMetroService>().ToList();
+
+        var service = Assert.Single(metroServices);
+        Assert.IsType<MetroLisboaService>(service);
+        Assert.Equal("Metropolitano de Lisboa", service.OperatorName);
     }
 }

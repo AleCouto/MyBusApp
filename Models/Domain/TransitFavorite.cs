@@ -3,7 +3,8 @@ namespace MyBusApp.Models.Domain;
 public enum FavoriteTransportMode
 {
     Bus,
-    Train
+    Train,
+    Metro
 }
 
 public enum FavoriteProvider
@@ -12,7 +13,8 @@ public enum FavoriteProvider
     CarrisLisboa,
     Transitland,
     Cp,
-    Fertagus
+    Fertagus,
+    MetroLisboa
 }
 
 public sealed record TransitFavorite(

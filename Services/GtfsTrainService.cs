@@ -34,6 +34,31 @@ public class GtfsTrainService : ITrainService
 
     public string OperatorName => _operatorName;
 
+    public async Task<List<TrainLine>> GetLinesAsync()
+        => (await LoadManifestAsync())?.Lines
+            .Select(line => new TrainLine(line.Number, line.Name))
+            .ToList() ?? [];
+
+    public async Task<List<TrainStation>> GetStationsForLineAsync(string lineNumber)
+    {
+        var line = await GetLineDataAsync(lineNumber);
+        if (line is null)
+            return [];
+
+        return line.Stops
+            .Where(stop => !string.IsNullOrWhiteSpace(stop.Id))
+            .GroupBy(stop => stop.Id, StringComparer.Ordinal)
+            .Select(group => new TrainStation(
+                group.Key,
+                group.Select(stop => stop.Name)
+                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                    .OrderBy(name => name, StringComparer.Ordinal)
+                    .FirstOrDefault() ?? group.Key))
+            .OrderBy(station => station.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(station => station.Id, StringComparer.Ordinal)
+            .ToList();
+    }
+
     public async Task<List<TrainStation>> GetStationsAsync()
         => (await GetAllLineDataAsync())
             .SelectMany(line => line.Stops)

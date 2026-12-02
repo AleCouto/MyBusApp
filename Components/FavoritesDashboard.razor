@@ -5,6 +5,7 @@
 @inject FavoriteStore FavoriteStore
 @inject BusServiceRouter BusServiceRouter
 @inject IEnumerable<ITrainService> TrainServices
+@inject IEnumerable<IMetroService> MetroServices
 @inject AppLogger Logger
 @inject IJSRuntime JS
 @inject IConfiguration Configuration
@@ -82,6 +83,15 @@
                                     <small class="text-muted">
                                         @(entry.Favorite.DestinationId is null
                                             ? "Destino por selecionar (favorito antigo)"
+                                            : $"Destino: {entry.DestinationName ?? "Indisponível"}")
+                                    </small>
+                                }
+                                else if (entry.Favorite.Mode == FavoriteTransportMode.Metro)
+                                {
+                                    <h3 class="h6 mb-1">Estação · @entry.Favorite.StopName</h3>
+                                    <small class="text-muted">
+                                        @(entry.Favorite.DestinationId is null
+                                            ? "Destino por selecionar"
                                             : $"Destino: {entry.DestinationName ?? "Indisponível"}")
                                     </small>
                                 }
@@ -240,6 +250,38 @@
                                             <div class="row g-2 align-items-start">
                                                 <div class="col-12 col-md-3">
                                                     <span class="badge bg-primary">@group.Key.ServiceName</span>
+                                                    <div class="fw-semibold text-break">@group.Key.Destination</div>
+                                                </div>
+                                                <div class="col-12 col-md-9">
+                                                    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 justify-content-md-end">
+                                                        @foreach (var departure in group)
+                                                        {
+                                                            <div class="col">
+                                                                <div class="text-start text-md-end">
+                                                                    <strong>@departure.DisplayTime</strong>
+                                                                    <div><small class="text-muted">Agendado</small></div>
+                                                                    <div><small class="text-muted">@GetRemainingLabel(departure.DisplayTime)</small></div>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            else if (entry.Favorite.Mode == FavoriteTransportMode.Metro && entry.MetroDepartures.Count > 0)
+                            {
+                                <ul class="list-group list-group-flush">
+                                    @foreach (var group in entry.MetroDepartures
+                                        .GroupBy(departure => (departure.LineName, departure.Destination))
+                                        .OrderBy(group => group.Min(departure => GetMinutesUntil(departure.DisplayTime))))
+                                    {
+                                        <li class="list-group-item">
+                                            <div class="row g-2 align-items-start">
+                                                <div class="col-12 col-md-3">
+                                                    <span class="badge bg-primary">@group.Key.LineName</span>
                                                     <div class="fw-semibold text-break">@group.Key.Destination</div>
                                                 </div>
                                                 <div class="col-12 col-md-9">
@@ -444,6 +486,51 @@
                     return;
                 entry.BusArrivals = arrivals;
                 SetSuccessfulState(entry, arrivals.Count > 0);
+                return;
+            }
+
+            if (entry.Favorite.Mode == FavoriteTransportMode.Metro)
+            {
+                var metroService = MetroServices.FirstOrDefault(service =>
+                    string.Equals(service.OperatorName, "Metropolitano de Lisboa", StringComparison.Ordinal));
+                if (metroService is null)
+                {
+                    entry.State = FavoriteQueryState.Unavailable;
+                    return;
+                }
+
+                if (entry.Favorite.DestinationId is null)
+                {
+                    entry.State = FavoriteQueryState.LegacyNeedsDestination;
+                    return;
+                }
+
+                var metroDestination = (await metroService.GetDirectionsAsync(entry.Favorite.StopId))
+                    .FirstOrDefault(candidate => string.Equals(
+                        candidate.Id,
+                        entry.Favorite.DestinationId,
+                        StringComparison.Ordinal));
+                if (isDisposed)
+                    return;
+                if (metroDestination is null)
+                {
+                    entry.DestinationName = null;
+                    entry.State = FavoriteQueryState.DestinationUnavailable;
+                    return;
+                }
+
+                entry.DestinationName = metroDestination.Name;
+                var metroDepartures = await metroService.GetDeparturesAsync(
+                    entry.Favorite.StopId,
+                    entry.Favorite.DestinationId);
+                if (isDisposed)
+                    return;
+                var sortedMetroDepartures = metroDepartures
+                    .OrderBy(departure => GetMinutesUntil(departure.DisplayTime))
+                    .Take(5)
+                    .ToList();
+                entry.MetroDepartures = sortedMetroDepartures;
+                SetSuccessfulState(entry, sortedMetroDepartures.Count > 0);
                 return;
             }
 
@@ -677,6 +764,14 @@
                 : $"{busUrl}&direction={Uri.EscapeDataString(favorite.DirectionId)}";
         }
 
+        if (favorite.Mode == FavoriteTransportMode.Metro)
+        {
+            var metroUrl = $"/metro?station={Uri.EscapeDataString(favorite.StopId)}";
+            return favorite.DestinationId is null
+                ? metroUrl
+                : $"{metroUrl}&destination={Uri.EscapeDataString(favorite.DestinationId)}";
+        }
+
         var trainUrl = $"/trains?provider={Uri.EscapeDataString(favorite.Provider.ToString())}" +
                        $"&station={Uri.EscapeDataString(favorite.StopId)}";
         return favorite.DestinationId is null
@@ -700,9 +795,10 @@
         {
             FavoriteProvider.Metropolitana => "Carris Metropolitana",
             FavoriteProvider.CarrisLisboa => "Carris Lisboa",
-                FavoriteProvider.Transitland => "Fonte técnica: Transitland",
+            FavoriteProvider.Transitland => "Fonte técnica: Transitland",
             FavoriteProvider.Cp => "CP",
             FavoriteProvider.Fertagus => "Fertagus",
+            FavoriteProvider.MetroLisboa => "Metropolitano de Lisboa",
             _ => provider.ToString()
         };
 
@@ -711,6 +807,7 @@
         {
             FavoriteTransportMode.Bus => "Autocarros",
             FavoriteTransportMode.Train => "Comboios",
+            FavoriteTransportMode.Metro => "Metro",
             _ => mode.ToString()
         };
 
@@ -765,6 +862,7 @@
         public string? DestinationName { get; set; }
         public List<BusArrival> BusArrivals { get; set; } = [];
         public List<TrainDeparture> TrainDepartures { get; set; } = [];
+        public List<MetroDeparture> MetroDepartures { get; set; } = [];
     }
 
     public async ValueTask DisposeAsync()

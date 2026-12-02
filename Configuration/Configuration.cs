@@ -8,6 +8,7 @@ public class ApiSettings
     public ApiEndpoint Transitland { get; set; } = new();
     public ApiEndpoint Cp { get; set; } = new();
     public ApiEndpoint Fertagus { get; set; } = new();
+    public ApiEndpoint MetroLisboa { get; set; } = new();
 }
 
 public class ApiEndpoint

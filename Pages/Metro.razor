@@ -1,13 +1,494 @@
 @page "/metro"
+@inject IMetroService MetroService
+@inject FavoriteStore FavoriteStore
+@inject MyBusApp.Utils.AppLogger Logger
+@inject NavigationManager NavigationManager
 
 <PageTitle>Metro - MyBusApp</PageTitle>
 
-<div class="container mt-4">
-    <div class="text-center border-bottom pb-3 mb-4">
-        <h1 class="display-5"><span aria-hidden="true">🚇</span> Metro</h1>
-        <p class="text-muted">Consulta de horários e paragens do Metro.</p>
+<div class="container mt-4 d-flex flex-column align-items-center">
+    <div class="row border-bottom pb-3 mb-4 w-100">
+        <div class="col text-center">
+            <h1 class="display-5"><span aria-hidden="true">🚇</span> Metro</h1>
+            <p class="text-muted">Consulte estações, destinos e próximas partidas agendadas.</p>
+        </div>
     </div>
-    <div class="alert alert-info border-0 shadow-sm" role="status">
-        Ainda não existe uma integração real disponível para o Metro.
+
+    @if (!string.IsNullOrWhiteSpace(favoriteMessage))
+    {
+        <div class="row w-100 justify-content-center">
+            <div class="col-12 col-md-8 col-lg-6">
+                <div class="alert alert-info" role="status">@favoriteMessage</div>
+            </div>
+        </div>
+    }
+
+    <div class="row w-100 justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6 mb-4">
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="alert alert-warning" role="alert">@errorMessage</div>
+            }
+
+            @if (isLoadingStations)
+            {
+                <div class="text-center p-5" role="status">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="mt-3 text-muted">A carregar estações do Metro...</p>
+                </div>
+            }
+            else if (metroStations.Count == 0)
+            {
+                <div class="alert alert-warning" role="alert">Não existem estações disponíveis para o Metro.</div>
+            }
+            else
+            {
+                <div class="card shadow-sm border-0 bg-light p-3">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-secondary small text-uppercase" for="metro-line-filter">1. Filtrar estações por linha (opcional)</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <select id="metro-line-filter"
+                                    class="form-select"
+                                    value="@selectedMetroLine?.Id"
+                                    @onchange="OnMetroLineSelectedAsync"
+                                    disabled="@isLoadingStations">
+                                <option value="">Todas as linhas</option>
+                                @foreach (var line in metroLines)
+                                {
+                                    <option value="@line.Id">@line.Name</option>
+                                }
+                            </select>
+                            @if (selectedMetroLine is not null)
+                            {
+                                <span class="metro-line-swatch @GetMetroLineCssClass(selectedMetroLine.Name)"
+                                      aria-label="Linha @selectedMetroLine.Name"></span>
+                            }
+                        </div>
+                        <small class="form-text text-muted">Sem filtro, pode escolher qualquer estação.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-secondary small text-uppercase" for="metro-station">2. Selecione a estação</label>
+                        @if (ShowStationFilter)
+                        {
+                            <input class="form-control mb-2"
+                                   type="search"
+                                   placeholder="Filtrar estações..."
+                                   aria-label="Filtrar estações"
+                                   @bind="stationFilter"
+                                   @bind:event="oninput" />
+                        }
+                        <select id="metro-station"
+                                class="form-select"
+                                value="@selectedMetroStation?.Id"
+                                @onchange="OnMetroStationSelectedAsync"
+                                disabled="@(isLoadingDirections)">
+                            <option value="">-- @(isLoadingDirections ? "A carregar destinos..." : "Escolha a estação") --</option>
+                            @foreach (var station in FilteredMetroStations)
+                            {
+                                <option value="@station.Id">@station.Name</option>
+                            }
+                        </select>
+                        @if (!string.IsNullOrWhiteSpace(stationFilter) && FilteredMetroStations.Count == 0)
+                        {
+                            <small class="text-muted d-block mt-1" role="status">Nenhuma estação corresponde ao filtro.</small>
+                        }
+                    </div>
+
+                    <div>
+                        <label class="form-label fw-bold text-secondary small text-uppercase" for="metro-destination">3. Selecione o destino</label>
+                        <select id="metro-destination"
+                                class="form-select"
+                                value="@selectedMetroDirection?.Id"
+                                @onchange="OnMetroDirectionSelectedAsync"
+                                disabled="@(selectedMetroStation is null || isLoadingDirections || metroDirections.Count == 0)">
+                            <option value="">-- @(isLoadingDirections ? "A carregar destinos..." : "Escolha o destino") --</option>
+                            @foreach (var direction in metroDirections)
+                            {
+                                <option value="@direction.Id">@direction.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                @if (selectedMetroLine is not null && !isLoadingStations && stationsForSelection.Count == 0)
+                {
+                    <div class="alert alert-warning mt-3" role="alert">Não existem estações disponíveis para esta linha.</div>
+                }
+
+                @if (selectedMetroStation is not null && !isLoadingDirections && metroDirections.Count == 0)
+                {
+                    <div class="alert alert-warning mt-3" role="alert">Não existem destinos disponíveis para esta estação.</div>
+                }
+
+                @if (isLoadingDepartures)
+                {
+                    <div class="text-center p-5" role="status">
+                        <div class="spinner-border text-primary"></div>
+                        <p class="mt-3 text-muted">A consultar próximas partidas...</p>
+                    </div>
+                }
+                else if (selectedMetroDirection is not null)
+                {
+                    <div class="card shadow-sm border-0 mt-3">
+                        <div class="card-body bg-primary text-white rounded-top d-flex justify-content-between align-items-center">
+                            <div>
+                                <h4 class="mb-0">@selectedMetroStation?.Name</h4>
+                                <small class="opacity-75">Próximas partidas para @selectedMetroDirection.Name</small>
+                            </div>
+                            <MyBusApp.Components.FavoriteStar ItemName="@GetSelectedMetroFavoriteName()"
+                                                              IsFavorite="@isMetroFavorite"
+                                                              Disabled="@(!isMetroFavoriteStateLoaded || isUpdatingMetroFavorite)"
+                                                              OnClick="ToggleMetroFavoriteAsync" />
+                        </div>
+                        <ul class="list-group list-group-flush">
+                            @if (metroDepartures.Count > 0)
+                            {
+                                @foreach (var departure in metroDepartures)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                        <div>
+                                            <span class="badge fs-6 px-3 metro-line-badge @GetMetroLineCssClass(departure.LineName)">@departure.LineName</span>
+                                            <span class="ms-2 text-dark small">@departure.Destination</span>
+                                        </div>
+                                        <div class="text-end">
+                                            <h5 class="mb-0 fw-bold">@departure.DisplayTime</h5>
+                                            <small class="text-muted">Agendado</small>
+                                        </div>
+                                    </li>
+                                }
+                            }
+                            else
+                            {
+                                <li class="list-group-item p-5 text-center text-muted">Sem próximas partidas para esta combinação.</li>
+                            }
+                        </ul>
+                    </div>
+                }
+            }
+        </div>
     </div>
 </div>
+
+@code {
+    private const int StationFilterThreshold = 20;
+    private List<MetroLine> metroLines = [];
+    private List<MetroStation> metroStations = [];
+    private List<MetroStation> stationsForSelection = [];
+    private List<MetroDirection> metroDirections = [];
+    private List<MetroDeparture> metroDepartures = [];
+    private MetroLine? selectedMetroLine;
+    private MetroStation? selectedMetroStation;
+    private MetroDirection? selectedMetroDirection;
+    private bool isLoadingStations;
+    private bool isLoadingDirections;
+    private bool isLoadingDepartures;
+    private bool isMetroFavorite;
+    private bool isMetroFavoriteStateLoaded;
+    private bool isUpdatingMetroFavorite;
+    private string? favoriteMessage;
+    private string stationFilter = string.Empty;
+    private string? errorMessage;
+    private string? loadedFavoriteRoute;
+
+    private bool ShowStationFilter => stationsForSelection.Count > StationFilterThreshold;
+
+    private List<MetroStation> FilteredMetroStations
+        => string.IsNullOrWhiteSpace(stationFilter)
+            ? stationsForSelection
+            : stationsForSelection
+                .Where(station =>
+                    station.Name.Contains(stationFilter.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(station.Id, selectedMetroStation?.Id, StringComparison.Ordinal))
+                .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        isLoadingStations = true;
+        errorMessage = null;
+        try
+        {
+            metroLines = (await MetroService.GetLinesAsync())
+                .OrderBy(line => line.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(line => line.Id, StringComparer.Ordinal)
+                .ToList();
+            metroStations = (await MetroService.GetStationsAsync())
+                .OrderBy(station => station.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(station => station.Id, StringComparer.Ordinal)
+                .ToList();
+            stationsForSelection = metroStations;
+        }
+        catch (TransitSourceUnavailableException)
+        {
+            errorMessage = "O serviço de Metro está temporariamente indisponível.";
+        }
+        catch (InvalidDataException)
+        {
+            errorMessage = "Dados do Metro indisponíveis.";
+        }
+        catch (Exception exception)
+        {
+            Logger.Error(nameof(Metro), "Failed to load Metro stations", exception);
+            errorMessage = "Não foi possível carregar as estações do Metro.";
+        }
+        finally
+        {
+            isLoadingStations = false;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (metroStations.Count == 0)
+            return;
+
+        var query = NavigationManager.ToAbsoluteUri(NavigationManager.Uri).Query;
+        var stationQuery = GetQueryValue(query, "station");
+        var destinationQuery = GetQueryValue(query, "destination");
+        if (string.IsNullOrWhiteSpace(stationQuery))
+            return;
+
+        var routeKey = $"MetroLisboa|{stationQuery}|{destinationQuery}";
+        if (string.Equals(routeKey, loadedFavoriteRoute, StringComparison.Ordinal))
+            return;
+        loadedFavoriteRoute = routeKey;
+
+        var station = metroStations.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, stationQuery, StringComparison.Ordinal));
+        if (station is null)
+        {
+            errorMessage = "A estação guardada já não está disponível.";
+            return;
+        }
+
+        await OnMetroStationSelectedAsync(new ChangeEventArgs { Value = station.Id });
+        if (string.IsNullOrWhiteSpace(destinationQuery))
+            return;
+
+        var direction = metroDirections.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, destinationQuery, StringComparison.Ordinal));
+        if (direction is null)
+        {
+            errorMessage = "O destino guardado já não está disponível nesta estação.";
+            return;
+        }
+
+        await OnMetroDirectionSelectedAsync(new ChangeEventArgs { Value = direction.Id });
+    }
+
+    private static string? GetQueryValue(string query, string name)
+    {
+        foreach (var parameter in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var separator = parameter.IndexOf('=');
+            var key = separator < 0 ? parameter : parameter[..separator];
+            if (!string.Equals(System.Net.WebUtility.UrlDecode(key), name, StringComparison.Ordinal))
+                continue;
+
+            var value = separator < 0 ? string.Empty : parameter[(separator + 1)..];
+            return System.Net.WebUtility.UrlDecode(value);
+        }
+
+        return null;
+    }
+
+    private async Task OnMetroLineSelectedAsync(ChangeEventArgs args)
+    {
+        selectedMetroLine = metroLines.FirstOrDefault(line =>
+            string.Equals(line.Id, args.Value?.ToString(), StringComparison.Ordinal));
+        selectedMetroStation = null;
+        selectedMetroDirection = null;
+        metroDirections.Clear();
+        metroDepartures.Clear();
+        stationFilter = string.Empty;
+        isMetroFavoriteStateLoaded = false;
+        isMetroFavorite = false;
+        errorMessage = null;
+
+        if (selectedMetroLine is null)
+        {
+            stationsForSelection = metroStations;
+            return;
+        }
+
+        stationsForSelection = [];
+        isLoadingStations = true;
+        try
+        {
+            stationsForSelection = (await MetroService.GetStationsForLineAsync(selectedMetroLine.Id))
+                .OrderBy(station => station.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(station => station.Id, StringComparer.Ordinal)
+                .ToList();
+        }
+        catch (TransitSourceUnavailableException)
+        {
+            errorMessage = "O serviço de Metro está temporariamente indisponível.";
+        }
+        catch (InvalidDataException)
+        {
+            errorMessage = "Dados do Metro indisponíveis.";
+        }
+        catch (Exception exception)
+        {
+            Logger.Error(nameof(Metro), "Failed to filter Metro stations by line", exception);
+            errorMessage = "Não foi possível filtrar as estações do Metro.";
+        }
+        finally
+        {
+            isLoadingStations = false;
+        }
+    }
+
+    private async Task OnMetroStationSelectedAsync(ChangeEventArgs args)
+    {
+        selectedMetroStation = stationsForSelection.FirstOrDefault(station =>
+            string.Equals(station.Id, args.Value?.ToString(), StringComparison.Ordinal));
+        selectedMetroDirection = null;
+        metroDirections.Clear();
+        metroDepartures.Clear();
+        errorMessage = null;
+        if (selectedMetroStation is null) return;
+
+        isLoadingDirections = true;
+        try
+        {
+            metroDirections = await MetroService.GetDirectionsAsync(
+                selectedMetroStation.Id,
+                selectedMetroLine?.Id);
+        }
+        catch (TransitSourceUnavailableException)
+        {
+            errorMessage = "O serviço de Metro está temporariamente indisponível.";
+        }
+        catch (InvalidDataException)
+        {
+            errorMessage = "Dados do Metro indisponíveis.";
+        }
+        catch (Exception exception)
+        {
+            Logger.Error(nameof(Metro), "Failed to load Metro directions", exception);
+            errorMessage = "Não foi possível carregar os destinos do Metro.";
+        }
+        finally
+        {
+            isLoadingDirections = false;
+        }
+    }
+
+    private static string GetMetroLineCssClass(string lineName)
+        => lineName switch
+        {
+            "Azul" => "metro-line-azul",
+            "Amarela" => "metro-line-amarela",
+            "Verde" => "metro-line-verde",
+            "Vermelha" => "metro-line-vermelha",
+            _ => "metro-line-other"
+        };
+
+    private async Task OnMetroDirectionSelectedAsync(ChangeEventArgs args)
+    {
+        selectedMetroDirection = metroDirections.FirstOrDefault(direction =>
+            string.Equals(direction.Id, args.Value?.ToString(), StringComparison.Ordinal));
+        metroDepartures.Clear();
+        errorMessage = null;
+        isMetroFavoriteStateLoaded = false;
+        isMetroFavorite = false;
+        if (selectedMetroStation is null || selectedMetroDirection is null) return;
+
+        isLoadingDepartures = true;
+        try
+        {
+            metroDepartures = await MetroService.GetDeparturesAsync(
+                selectedMetroStation.Id,
+                selectedMetroDirection.Id);
+        }
+        catch (TransitSourceUnavailableException)
+        {
+            errorMessage = "O serviço de Metro está temporariamente indisponível.";
+        }
+        catch (InvalidDataException)
+        {
+            errorMessage = "Dados do Metro indisponíveis.";
+        }
+        catch (Exception exception)
+        {
+            Logger.Error(nameof(Metro), "Failed to load Metro departures", exception);
+            errorMessage = "Não foi possível carregar as partidas do Metro.";
+        }
+        finally
+        {
+            isLoadingDepartures = false;
+        }
+
+        await LoadMetroFavoriteStateAsync();
+    }
+
+    private TransitFavorite? GetSelectedMetroFavorite()
+    {
+        if (selectedMetroStation is null || selectedMetroDirection is null)
+            return null;
+
+        return new TransitFavorite(
+            FavoriteTransportMode.Metro,
+            FavoriteProvider.MetroLisboa,
+            selectedMetroStation.Id,
+            selectedMetroStation.Name,
+            DestinationId: selectedMetroDirection.Id);
+    }
+
+    private string GetSelectedMetroFavoriteName()
+    {
+        if (selectedMetroStation is null || selectedMetroDirection is null)
+            return string.Empty;
+
+        return $"{selectedMetroStation.Name} → {selectedMetroDirection.Name}";
+    }
+
+    private async Task LoadMetroFavoriteStateAsync()
+    {
+        try
+        {
+            var favorite = GetSelectedMetroFavorite();
+            if (favorite is null)
+                return;
+
+            isMetroFavorite = await FavoriteStore.IsFavoriteAsync(favorite);
+            isMetroFavoriteStateLoaded = true;
+        }
+        catch (Exception exception) when (exception is JSException or System.Text.Json.JsonException or InvalidDataException)
+        {
+            Logger.Error(nameof(Metro), "Failed to read the Metro favorite state.", exception);
+            favoriteMessage = "Não foi possível consultar os favoritos neste browser.";
+        }
+    }
+
+    private async Task ToggleMetroFavoriteAsync()
+    {
+        var favorite = GetSelectedMetroFavorite();
+        if (favorite is null || !isMetroFavoriteStateLoaded || isUpdatingMetroFavorite)
+            return;
+
+        var previousState = isMetroFavorite;
+        var requestedState = !previousState;
+        isMetroFavorite = requestedState;
+        isUpdatingMetroFavorite = true;
+        favoriteMessage = null;
+        try
+        {
+            isMetroFavorite = await FavoriteStore.SetFavoriteAsync(favorite, requestedState);
+            favoriteMessage = isMetroFavorite
+                ? "Favorito guardado."
+                : "Favorito removido.";
+        }
+        catch (Exception exception) when (exception is JSException or System.Text.Json.JsonException or InvalidDataException or ArgumentException)
+        {
+            isMetroFavorite = previousState;
+            Logger.Error(nameof(Metro), "Failed to update the Metro favorite.", exception);
+            favoriteMessage = "Não foi possível atualizar o favorito neste browser.";
+        }
+        finally
+        {
+            isUpdatingMetroFavorite = false;
+        }
+    }
+}
