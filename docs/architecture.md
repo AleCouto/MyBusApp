@@ -9,7 +9,7 @@
 
 ## 1. Forma da aplicação
 
-Blazor WebAssembly standalone, `net9.0`, sem backend. Tudo corre no browser:
+Blazor WebAssembly standalone, `net10.0`, sem backend. Tudo corre no browser:
 não há servidor para esconder chaves, agregar respostas ou guardar estado. Duas
 consequências permanentes:
 
@@ -82,6 +82,9 @@ Pages/Metro.razor
   GTFS no browser.
 - O formato é versionado (`GtfsStatic*`, versão 2) e publicado como
   `manifest.json` + um JSON por linha lógica.
+- O generator gera numa pasta temporária, instala os ficheiros de linha antes
+  do manifesto e, após a atualização bem-sucedida, remove versões antigas
+  geradas que já não são referenciadas.
 - O manifesto tem `version`, `generatedAtUtc`, `feedHash` e a lista de
   ficheiros; a app carrega o manifesto uma vez por sessão e só o ficheiro da
   linha consultada.

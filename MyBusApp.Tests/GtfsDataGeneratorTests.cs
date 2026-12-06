@@ -40,6 +40,110 @@ public sealed class GtfsDataGeneratorTests
     }
 
     [Fact]
+    public void Generate_replaces_previous_lines_and_removes_obsolete_generated_files()
+    {
+        var root = Directory.CreateTempSubdirectory("gtfs-generator-replace-");
+        try
+        {
+            var firstGtfsPath = Path.Combine(root.FullName, "first.zip");
+            var secondGtfsPath = Path.Combine(root.FullName, "second.zip");
+            var outputPath = Path.Combine(root.FullName, "output");
+            CreateGtfsZip(firstGtfsPath);
+            new GtfsStaticDataGenerator().Generate(firstGtfsPath, outputPath);
+
+            var linesDirectory = Path.Combine(outputPath, "lines");
+            using var firstManifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(outputPath, "manifest.json")));
+            var previousFile = firstManifest.RootElement.GetProperty("lines")[0].GetProperty("file").GetString()!;
+            var previousLinePath = Path.Combine(outputPath, previousFile.Replace('/', Path.DirectorySeparatorChar));
+            var obsoleteLinePath = Path.Combine(linesDirectory, "999.0123456789abcdef.json");
+            var unrelatedJsonPath = Path.Combine(linesDirectory, "notes.json");
+            File.WriteAllText(obsoleteLinePath, "{}");
+            File.WriteAllText(unrelatedJsonPath, "{}");
+
+            CreateGtfsZip(secondGtfsPath, "715");
+            new GtfsStaticDataGenerator().Generate(secondGtfsPath, outputPath);
+
+            using var secondManifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(outputPath, "manifest.json")));
+            var currentLine = Assert.Single(secondManifest.RootElement.GetProperty("lines").EnumerateArray());
+            Assert.Equal("715", currentLine.GetProperty("number").GetString());
+            Assert.True(File.Exists(Path.Combine(outputPath, currentLine.GetProperty("file").GetString()!.Replace('/', Path.DirectorySeparatorChar))));
+            Assert.False(File.Exists(previousLinePath));
+            Assert.False(File.Exists(obsoleteLinePath));
+            Assert.True(File.Exists(unrelatedJsonPath));
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    [Fact]
+    public void Generate_with_feed_without_routes_preserves_previous_output()
+    {
+        var root = Directory.CreateTempSubdirectory("gtfs-generator-empty-feed-");
+        try
+        {
+            var validGtfsPath = Path.Combine(root.FullName, "valid.zip");
+            var emptyGtfsPath = Path.Combine(root.FullName, "empty.zip");
+            var outputPath = Path.Combine(root.FullName, "output");
+            CreateGtfsZip(validGtfsPath);
+            new GtfsStaticDataGenerator().Generate(validGtfsPath, outputPath);
+
+            var manifestPath = Path.Combine(outputPath, "manifest.json");
+            var originalManifest = File.ReadAllText(manifestPath);
+            using var originalManifestDocument = JsonDocument.Parse(originalManifest);
+            var originalLineFile = originalManifestDocument.RootElement.GetProperty("lines")[0].GetProperty("file").GetString()!;
+            var originalLinePath = Path.Combine(outputPath, originalLineFile.Replace('/', Path.DirectorySeparatorChar));
+            var originalLine = File.ReadAllText(originalLinePath);
+
+            CreateZip(emptyGtfsPath,
+                ("routes.txt", "route_id,route_short_name,route_long_name\n"),
+                ("trips.txt", "route_id,service_id,trip_id,direction_id,trip_headsign\n"),
+                ("stops.txt", "stop_id,stop_name,stop_desc\n"),
+                ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"));
+
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                new GtfsStaticDataGenerator().Generate(emptyGtfsPath, outputPath));
+
+            Assert.Contains("no identifiable route lines", exception.Message, StringComparison.Ordinal);
+            Assert.Equal(originalManifest, File.ReadAllText(manifestPath));
+            Assert.Equal(originalLine, File.ReadAllText(originalLinePath));
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    [Fact]
+    public void Generate_sanitizes_backslashes_in_line_filenames()
+    {
+        var root = Directory.CreateTempSubdirectory("gtfs-generator-path-separator-");
+        try
+        {
+            var gtfsPath = Path.Combine(root.FullName, "feed.zip");
+            var outputPath = Path.Combine(root.FullName, "output");
+            CreateZip(gtfsPath,
+                ("routes.txt", "route_id,route_short_name,route_long_name\nroute-1,a\\b,Test Route\n"),
+                ("trips.txt", "route_id,service_id,trip_id,direction_id,trip_headsign\nroute-1,service-1,trip-1,0,Destination\n"),
+                ("stops.txt", "stop_id,stop_name,stop_desc\nstop-1,Test Stop,Lisboa\n"),
+                ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\ntrip-1,08:00:00,08:01:00,stop-1,1\n"));
+
+            new GtfsStaticDataGenerator().Generate(gtfsPath, outputPath);
+
+            using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(outputPath, "manifest.json")));
+            var lineFile = Assert.Single(manifest.RootElement.GetProperty("lines").EnumerateArray())
+                .GetProperty("file").GetString()!;
+            Assert.DoesNotContain('\\', lineFile);
+            Assert.True(File.Exists(Path.Combine(outputPath, lineFile.Replace('/', Path.DirectorySeparatorChar))));
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    [Fact]
     public void Generate_groups_routes_with_the_same_short_name()
     {
         var root = Directory.CreateTempSubdirectory("gtfs-generator-grouping-");
@@ -111,11 +215,12 @@ public sealed class GtfsDataGeneratorTests
         }
     }
 
-    private static void CreateGtfsZip(string path)
+    private static void CreateGtfsZip(string path, string routeNumber = "714")
     {
+        var routeId = $"route-{routeNumber}";
         CreateZip(path,
-            ("routes.txt", "route_id,route_short_name,route_long_name\nroute-714,714,Test Route\n"),
-            ("trips.txt", "route_id,service_id,trip_id,direction_id,trip_headsign\nroute-714,service-1,trip-1,0,Test Destination\n"),
+            ("routes.txt", $"route_id,route_short_name,route_long_name\n{routeId},{routeNumber},Test Route\n"),
+            ("trips.txt", $"route_id,service_id,trip_id,direction_id,trip_headsign\n{routeId},service-1,trip-1,0,Test Destination\n"),
             ("stops.txt", "stop_id,stop_name,stop_desc\nstop-1,Test Stop,Lisboa\nstop-2,Test Stop 2,Lisboa\n"),
             ("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\ntrip-1,24:30:00,25:15:00,stop-1,1\ntrip-1,25:15:00,25:15:00,stop-2,2\n"),
             ("calendar.txt", "service_id,start_date,end_date,monday,tuesday,wednesday,thursday,friday,saturday,sunday\nservice-1,20260101,20261231,1,1,1,1,1,1,1\n"));

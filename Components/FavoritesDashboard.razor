@@ -155,14 +155,14 @@
                             {
                                 <div class="card-body text-warning">
                                     Este favorito antigo não guarda um destino. Selecione a estação e o destino para criar um favorito específico.
-                                    <div><a href="/trains">Selecionar estação e destino</a></div>
+                                    <div><a href="trains">Selecionar estação e destino</a></div>
                                 </div>
                             }
                             else if (entry.State == FavoriteQueryState.DestinationUnavailable)
                             {
                                 <div class="card-body text-warning" role="alert">
                                     O destino guardado já não está disponível na fonte. Selecione novamente a estação e o destino.
-                                    <div><a href="/trains">Selecionar estação e destino</a></div>
+                                    <div><a href="trains">Selecionar estação e destino</a></div>
                                 </div>
                             }
                             else if (entry.State == FavoriteQueryState.Loading)
@@ -756,7 +756,7 @@
         var favorite = entry.Favorite;
         if (favorite.Mode == FavoriteTransportMode.Bus)
         {
-            var busUrl = $"/buses?provider={Uri.EscapeDataString(favorite.Provider.ToString())}" +
+            var busUrl = $"buses?provider={Uri.EscapeDataString(favorite.Provider.ToString())}" +
                    $"&line={Uri.EscapeDataString(favorite.LineNumber ?? string.Empty)}" +
                    $"&stop={Uri.EscapeDataString(favorite.StopId)}";
             return string.IsNullOrWhiteSpace(favorite.DirectionId)
@@ -766,13 +766,13 @@
 
         if (favorite.Mode == FavoriteTransportMode.Metro)
         {
-            var metroUrl = $"/metro?station={Uri.EscapeDataString(favorite.StopId)}";
+            var metroUrl = $"metro?station={Uri.EscapeDataString(favorite.StopId)}";
             return favorite.DestinationId is null
                 ? metroUrl
                 : $"{metroUrl}&destination={Uri.EscapeDataString(favorite.DestinationId)}";
         }
 
-        var trainUrl = $"/trains?provider={Uri.EscapeDataString(favorite.Provider.ToString())}" +
+        var trainUrl = $"trains?provider={Uri.EscapeDataString(favorite.Provider.ToString())}" +
                        $"&station={Uri.EscapeDataString(favorite.StopId)}";
         return favorite.DestinationId is null
             ? trainUrl

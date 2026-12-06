@@ -6,7 +6,7 @@ Os favoritos são guardados no browser e podem ser reordenados. Para autocarros,
 
 ## 🚀 Tecnologias
 
-* **Frontend:** [Blazor WebAssembly](https://dotnet.microsoft.com/en-us/apps/aspnet/web-apps/blazor) (.NET 9)
+* **Frontend:** [Blazor WebAssembly](https://dotnet.microsoft.com/en-us/apps/aspnet/web-apps/blazor) (.NET 10)
 * **UI/UX:** Bootstrap 5 & Bootstrap Icons
 * **Comunicação:** HttpClient para consumo de APIs REST
 * **Serialização:** System.Text.Json

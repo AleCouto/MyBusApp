@@ -21,6 +21,20 @@ public sealed class GtfsStaticDataGenerator
         if (!File.Exists(gtfsZipPath))
             throw new FileNotFoundException("GTFS ZIP not found.", gtfsZipPath);
 
+        var stagingDirectory = Directory.CreateTempSubdirectory("mybusapp-gtfs-");
+        try
+        {
+            var lineCount = GenerateIntoDirectory(gtfsZipPath, stagingDirectory.FullName);
+            PublishGeneratedOutput(stagingDirectory.FullName, outputDirectory, lineCount);
+        }
+        finally
+        {
+            stagingDirectory.Delete(recursive: true);
+        }
+    }
+
+    private static int GenerateIntoDirectory(string gtfsZipPath, string outputDirectory)
+    {
         using var archive = ZipFile.OpenRead(gtfsZipPath);
         var routes = ReadRoutes(archive);
         var trips = ReadTrips(archive);
@@ -122,13 +136,104 @@ public sealed class GtfsStaticDataGenerator
             manifestLines.Add(new GtfsStaticManifestLine(builder.Number, relativeFile, line.Name));
         }
 
+        if (manifestLines.Count == 0)
+            throw new InvalidDataException("GTFS feed contains no identifiable route lines.");
+
         var manifest = new GtfsStaticManifest(
             DataVersion,
             manifestLines,
             DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture),
             feedHash);
         File.WriteAllText(Path.Combine(outputDirectory, "manifest.json"), JsonSerializer.Serialize(manifest, JsonOptions));
-        Console.WriteLine($"Generated {manifestLines.Count} line files in {Path.GetFullPath(outputDirectory)}.");
+        return manifestLines.Count;
+    }
+
+    private static void PublishGeneratedOutput(string stagingDirectory, string outputDirectory, int lineCount)
+    {
+        var stagedManifestPath = Path.Combine(stagingDirectory, "manifest.json");
+        var manifest = JsonSerializer.Deserialize<GtfsStaticManifest>(File.ReadAllText(stagedManifestPath), JsonOptions)
+            ?? throw new InvalidDataException("Generated GTFS manifest is empty.");
+        if (manifest.Version != DataVersion || manifest.Lines is null || manifest.Lines.Count == 0)
+            throw new InvalidDataException("Generated GTFS manifest is invalid or contains no lines.");
+
+        var outputPath = Path.GetFullPath(outputDirectory);
+        var linesDirectory = Path.Combine(outputPath, "lines");
+        var activeFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in manifest.Lines)
+        {
+            var fileName = GetLineFileName(line.File);
+            if (!activeFileNames.Add(fileName))
+                throw new InvalidDataException($"Generated GTFS manifest references line file '{fileName}' more than once.");
+
+            var stagedLinePath = Path.Combine(stagingDirectory, "lines", fileName);
+            if (!File.Exists(stagedLinePath))
+                throw new InvalidDataException($"Generated GTFS line file '{line.File}' is missing.");
+
+            CopyFileAtomically(stagedLinePath, Path.Combine(linesDirectory, fileName));
+        }
+
+        CopyFileAtomically(stagedManifestPath, Path.Combine(outputPath, "manifest.json"));
+        RemoveObsoleteGeneratedFiles(linesDirectory, activeFileNames);
+        Console.WriteLine($"Generated {lineCount} line files in {outputPath}.");
+    }
+
+    private static string GetLineFileName(string relativeFile)
+    {
+        const string lineDirectoryPrefix = "lines/";
+        if (!relativeFile.StartsWith(lineDirectoryPrefix, StringComparison.Ordinal))
+            throw new InvalidDataException($"Generated GTFS manifest contains an invalid line path '{relativeFile}'.");
+
+        var fileName = relativeFile[lineDirectoryPrefix.Length..];
+        if (string.IsNullOrWhiteSpace(fileName) || fileName.Contains('/') || fileName.Contains('\\'))
+            throw new InvalidDataException($"Generated GTFS manifest contains an invalid line path '{relativeFile}'.");
+
+        return fileName;
+    }
+
+    private static void CopyFileAtomically(string sourcePath, string destinationPath)
+    {
+        var destinationDirectory = Path.GetDirectoryName(destinationPath)
+            ?? throw new InvalidOperationException($"Could not determine the destination directory for '{destinationPath}'.");
+        Directory.CreateDirectory(destinationDirectory);
+
+        var temporaryPath = Path.Combine(destinationDirectory, $".gtfs-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            File.Copy(sourcePath, temporaryPath);
+            File.Move(temporaryPath, destinationPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
+    }
+
+    private static void RemoveObsoleteGeneratedFiles(string linesDirectory, IReadOnlySet<string> activeFileNames)
+    {
+        if (!Directory.Exists(linesDirectory))
+            return;
+
+        foreach (var path in Directory.EnumerateFiles(linesDirectory, "*.json", SearchOption.TopDirectoryOnly))
+        {
+            var fileName = Path.GetFileName(path);
+            if (!activeFileNames.Contains(fileName) && IsGeneratedLineFile(fileName))
+                File.Delete(path);
+        }
+    }
+
+    private static bool IsGeneratedLineFile(string fileName)
+    {
+        if (!string.Equals(Path.GetExtension(fileName), ".json", StringComparison.Ordinal))
+            return false;
+
+        var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
+        var hashSeparator = nameWithoutExtension.LastIndexOf('.');
+        if (hashSeparator < 0)
+            return false;
+
+        var feedHash = nameWithoutExtension[(hashSeparator + 1)..];
+        return feedHash.Length == 16 && feedHash.All(Uri.IsHexDigit);
     }
 
     private static List<GtfsRoute> ReadRoutes(ZipArchive archive)
@@ -307,7 +412,8 @@ public sealed class GtfsStaticDataGenerator
     private static string SanitizeFileName(string value)
     {
         var invalidCharacters = Path.GetInvalidFileNameChars();
-        var sanitized = new string(value.Select(character => invalidCharacters.Contains(character) ? '_' : character).ToArray());
+        var sanitized = new string(value.Select(character =>
+            invalidCharacters.Contains(character) || character is '/' or '\\' ? '_' : character).ToArray());
         return string.IsNullOrWhiteSpace(sanitized) ? "line" : sanitized;
     }
 

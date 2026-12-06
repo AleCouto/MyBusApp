@@ -1,6 +1,6 @@
 # MyBusApp
 
-Aplicação Blazor WebAssembly (.NET 9) para consultar as próximas partidas de
+Aplicação Blazor WebAssembly (.NET 10) para consultar as próximas partidas de
 autocarros e comboios em Portugal. Favoritos no `localStorage`, pesquisa manual
 por modo, sem backend: tudo corre no browser.
 
@@ -47,6 +47,7 @@ dotnet run --project Tools/GtfsDataGenerator/GtfsDataGenerator.csproj -- \
 | o que é um operador, realtime vs agendado, identidade de favoritos | [`docs/domain.md`](docs/domain.md) |
 | como escrever C#/Blazor/UI/testes neste projeto | [`docs/conventions.md`](docs/conventions.md) |
 | o que está feito, o que vem a seguir, prioridades | [`docs/roadmap.md`](docs/roadmap.md) |
+| proposta, auditoria, publicação e manutenção no GitHub Pages | [`docs/publication.md`](docs/publication.md) |
 | porque é que uma decisão foi tomada | [`docs/decisions/`](docs/decisions/) |
 | integrar um operador novo | [`.github/skills/add-operator/SKILL.md`](.github/skills/add-operator/SKILL.md) |
 | gerar ou atualizar dados GTFS | [`.github/skills/gtfs-pipeline/SKILL.md`](.github/skills/gtfs-pipeline/SKILL.md) |

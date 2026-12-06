@@ -90,7 +90,7 @@ condicionar a arquitetura nem atrasar o objetivo principal.
 
 ## 3. Princípios técnicos e restrições
 
--   Manter .NET 9, Blazor WebAssembly, Bootstrap e `System.Text.Json`.
+-   Manter .NET 10, Blazor WebAssembly, Bootstrap e `System.Text.Json`.
 -   Ler [`AGENTS.md`](../AGENTS.md) e, conforme a tarefa,
     [`architecture.md`](architecture.md), [`domain.md`](domain.md),
     [`conventions.md`](conventions.md) ou uma skill em
@@ -230,7 +230,10 @@ Regras semânticas aprovadas:
                                                   agendados; validado
                                                   manualmente
 
-  Metropolitano de Lisboa Metro                   Por auditar/integrar
+  Metropolitano de Lisboa Metro                   Integrado; GTFS estático;
+                                                  horários agendados;
+                                                  filtro por linha e
+                                                  favoritos
 
   Transtejo/Soflusa       Barcos                  Por auditar/integrar
   -----------------------------------------------------------------------
@@ -241,7 +244,7 @@ frequência, cobertura, formato e redistribuição devem ser verificados.
 
 ### 4.2 Infraestrutura e trabalho concluído
 
--   [x] Aplicação Blazor WebAssembly em .NET 9.
+-   [x] Aplicação Blazor WebAssembly em .NET 10.
 -   [x] Modelos comuns `GtfsStatic*`.
 -   [x] `Tools/GtfsDataGenerator` genérico, com suporte a ZIP e URL.
 -   [x] Schema estático versão 2 e manifesto.
@@ -937,14 +940,14 @@ programadas e realtime, priorizando a consulta de partidas.
 -   [x] Recomendar ordem de integração com base na qualidade das fontes
     e utilidade para o produto.
 
-**Matriz de fontes (auditada em 2026-11-10):**
+**Matriz de fontes (atualizada em 2026-12-02):**
 
 | Operador/fonte | Programado | Realtime | Licença/termos | Cobertura e identificadores | Generator | Riscos e limitações |
 |---|---|---|---|---|---|---|
-| Carris Metropolitana | GTFS oficial em `https://api.carrismetropolitana.pt/gtfs` (74 MB, HTTP 200) | API REST v2 própria, já integrada | dados.gov.pt indica «não especificada»; catálogo externo indica CC BY 4.0 — por confirmar | Rede da AML; IDs técnicos com prefixo de operador | Compatível; feed grande | Limites da API por confirmar; feed pesado |
-| Carris Lisboa | GTFS oficial no gateway `v2.11` (em uso) | GTFS-RT listado em catálogo externo (`mdb-2930`), endpoint não verificado | Por confirmar | Rede de Lisboa; IDs estáveis | Compatível (em uso) | Licença e realtime por confirmar |
-| CP | Sem feed oficial em dados.gov.pt; registo NAP 176 referido pelo Transitland | Não identificado | Por confirmar (NAP 176) | Nacional; dataset atual sem proveniência documentada | Por confirmar | Risco de proveniência dos dados em uso |
-| Fertagus | GTFS oficial em `https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip` (87 KB, HTTP 200; 3 rotas, 14 paragens, 260 viagens; calendário 2026-09-14 a 2027-03-14) | Não identificado | CC BY 4.0 via NAP 185 (indicada por catálogo, confirmar termos) | Linha Pragal–Setúbal | Compatível; `route_short_name` uniforme («Fertagus») agrupa numa linha lógica | Sem realtime; mapeamento da linha a decidir |
+| Carris Metropolitana | GTFS oficial em `https://api.carrismetropolitana.pt/gtfs` (74 MB, HTTP 200) | API REST v2 própria, já integrada | O [registo NAP 175](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/175?local=en) da API indica «No licence – No contract»; obter termos/autorização antes de publicar | Rede da AML; IDs técnicos com prefixo de operador | Compatível; feed grande | Termos da API por confirmar; feed pesado |
+| Carris Lisboa | GTFS oficial no gateway `v2.11` (em uso) | GTFS-RT listado em catálogo externo (`mdb-2930`), endpoint não verificado | [Registo NAP 10217](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/10217?local=en): CC BY 4.0; o URL registado é `v2.8`, enquanto a app usa `v2.11` | Rede de Lisboa; IDs estáveis | Compatível (em uso) | Confirmar que os termos do registo cobrem a versão atual; realtime por confirmar |
+| CP | GTFS oficial no [NAP 176](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/176?local=en): `https://publico.cp.pt/gtfs/gtfs.zip` | Não identificado | «No licence – No contract» no NAP 176 | Nacional; origem do dataset local atual não comprovada | Compatível com o generator | Não regenerar nem publicar sem licença/autorização |
+| Fertagus | GTFS oficial em `https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip` (87 KB, HTTP 200; 3 rotas, 14 paragens, 260 viagens; calendário 2026-09-14 a 2027-03-14) | Não identificado | CC BY 4.0 confirmado no [registo NAP 185](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/185?local=en) | Linha Pragal–Setúbal | Compatível; `route_short_name` uniforme («Fertagus») agrupa numa linha lógica | Sem realtime |
 | Metropolitano de Lisboa | GTFS oficial em dados.gov.pt (660 KB, HTTP 200; 4 rotas, 74 paragens, 2 542 viagens; calendário 2026) | API oficial de tempos de espera e estado de linhas, mas requer token Bearer | CC BY 4.0 | Rede do Metro de Lisboa | Compatível | A credencial não pode ficar numa app sem backend; modo novo |
 | Transtejo/Soflusa | URL publicada `https://api.transtejo.pt/files/GTFS.zip` não operacional (HTTP 404 e erro de certificado); organização no dados.gov.pt sem datasets | Não identificado | CC0 indicada por catálogo externo, por confirmar | 5 rotas referidas por catálogo externo | Por confirmar | Bloqueado até existir URL válida |
 | Transitland | Agregador (não oficial) | Sem realtime | Termos do agregador | Rotas de vários países | Não aplicável | Filtros ignorados; escolha arbitrária; chave exposta no cliente |
@@ -970,6 +973,16 @@ estático; realtime fica fora deste incremento.
 **Estado:** concluído em 2026-11-10. Pendências de confirmação: licença
 da Carris Lisboa, limites da API da Carris Metropolitana, proveniência
 do feed CP e URL válida da Transtejo/Soflusa.
+
+**Atualização da auditoria em 2026-12-02:** os registos oficiais do NAP
+confirmam CC BY 4.0 para o GTFS da CARRIS (registo 10217) e da Fertagus
+(registo 185), e «No licence – No contract» para o feed CP (registo 176) e
+a API da Carris Metropolitana (registo 175). O registo da CARRIS aponta para
+a versão `v2.8`, não para o endpoint `v2.11` atualmente usado. O conjunto
+GTFS do Metro mantém licença CC BY 4.0 no [dados.gov.pt](https://dados.gov.pt/datasets/gtfs-do-metropolitano-de-lisboa/).
+Os registos NAP estão ligados nos próprios IDs acima; os direitos do CP e da
+API da Carris Metropolitana bloqueiam a publicação até haver autorização ou
+até essas integrações serem excluídas do artefacto.
 
 **Critérios:** nenhuma fonte considerada disponível sem evidência
 verificável; estratégia documentada para horários programados e
@@ -1040,7 +1053,7 @@ preservados.
 Carris Metropolitana depende da telemetria do operador e pode ser parcial;
 o fallback programado é o comportamento previsto nesses casos.
 
-### \[~\] M14 --- Integração de operadores adicionais
+### \[!\] M14 --- Integração de operadores adicionais
 
 **Objetivo:** disponibilizar partidas de mais operadores, um de cada
 vez, segundo a auditoria M12.
@@ -1049,7 +1062,7 @@ vez, segundo a auditoria M12.
 
 -   [x] Fertagus --- Comboios.
 -   [x] Metropolitano de Lisboa --- Metro.
--   [ ] Transtejo/Soflusa --- Barcos.
+-   [!] Transtejo/Soflusa --- Barcos; bloqueada até existir uma URL GTFS válida.
 
 #### \[X\] M14.2 --- Metropolitano de Lisboa
 
@@ -1306,12 +1319,86 @@ próprio, com consulta manual, favoritos, filtro de estações por linha e
 partidas identificadas pela cor da linha. Validação no browser e 138 testes
 aprovados. A API oficial de realtime continua bloqueada por token Bearer.**
 
-**Próximo passo dentro de M14: Transtejo/Soflusa.** Continua bloqueada até
-existir uma URL de GTFS válida. Pendências do
-M12: licença da Carris Lisboa, limites da API da Carris Metropolitana,
-proveniência do feed CP e termos da Fertagus (NAP 185). Limitações ainda
-abertas: favoritos de autocarro antigos sem sentido pedem a escolha do
-sentido; a recuperação visual de
-favoritos duplicados permanece por implementar (M9.1/M9.2); a
-desambiguação dos destinos repetidos (CP e Fertagus) fica para o lote
-seguinte.
+**M14 fica bloqueado na integração de barcos:** Transtejo/Soflusa continua
+sem uma URL de GTFS válida. A prioridade passa para **M15 — publicação para
+teste real com objetivo de custo zero**, seguindo a proposta em
+[`publication.md`](publication.md).
+
+### \[~\] M15 --- Publicação para teste real
+
+**Objetivo:** publicar a aplicação e os dados estáticos no GitHub Pages,
+usando GitHub Actions e mantendo o objetivo de custo zero, ainda por confirmar
+para a visibilidade do repositório, conta e limites aplicáveis.
+
+1.  [x] **Fase 1 — Auditoria não destrutiva:** inventariar dados consumidos,
+    generator, caminhos, ficheiros, tamanhos e histórico Git; confirmar
+    compatibilidade com GitHub Pages, visibilidade e custos. Não alterar nem
+    apagar código, configuração, dados ou workflows durante esta fase.
+    Apresentar relatório e aguardar aprovação.
+2.  [~] **Fase 2 — Dados GTFS:** após aprovação, preparar geração temporária,
+    validação e atualização segura; preservar as versões publicadas se houver
+    falha.
+    - [x] Gerador escreve primeiro numa pasta temporária, atualiza o manifesto
+      por último e remove ficheiros de linha antigos reconhecidos após
+      sucesso; dados atuais continuam versionados.
+    - [x] Regenerar em 2026-12-02 Carris Lisboa (114 linhas), Fertagus (1
+      linha) e Metro de Lisboa (4 linhas). A Carris passou para hash
+      `4a125c5a17c0698a` e inclui a linha 88C; os hashes Fertagus
+      (`3e82db7a4e04c2fb`) e Metro (`b96350e2f8a9445e`) mantiveram-se.
+      Fertagus respondeu HTTP 406 ao generator; o ZIP oficial foi descarregado
+      com `curl` e processado localmente.
+    - [!] Não regenerar CP: o NAP 176 identifica a fonte oficial, mas declara
+      «No licence – No contract»; a proveniência do JSON local também não está
+      demonstrada.
+3.  [~] **Fase 3 — Publicação inicial:** após aprovação, compilar/testar em
+    `Release` com .NET 10, configurar `base href` e fallback Blazor e publicar
+    app e dados validados no mesmo site.
+    - [x] Migrar os projetos para `net10.0` e as referências Blazor para
+      `10.0.15`; build da solução sem erros, 141 testes aprovados e publish
+      local `Release` concluído (sem deployment).
+    - [x] Adicionar `.nojekyll`, `404.html` e recuperação de rota no
+      `index.html`; o `base href` será reescrito no artefacto, preservando o
+      endereço local de desenvolvimento.
+    - [x] Desativar compressão Blazor e Static Web Assets em `Release`; um
+      publish limpo gera zero `.br`/`.gz` e tem cerca de 332 MB.
+    - [x] Mostrar na aplicação a atribuição CC BY 4.0 dos feeds GTFS da
+      CARRIS, Fertagus e Metro, com ligações para as fontes e licença.
+    - [x] Confirmar limites oficiais: artefacto Pages até 1 GB, timeout de
+      deployment de 10 minutos e limite de tráfego indicativo de 100 GB/mês.
+      O repositório é público; ainda não há workflow nem execução no GitHub e
+      a configuração Pages não pôde ser consultada pela API pública.
+    - [x] Criar workflow manual `.github/workflows/pages.yml`; reescreve o
+      `base href` para `/MyBusApp/`, valida os ficheiros Pages e envia o
+      artefacto com os ficheiros ocultos incluídos. Ainda só existe localmente.
+    - [x] Validar localmente o subcaminho `/MyBusApp/`: a navegação para Metro
+      e o regresso a Favoritos mantêm a base, as estações carregam e a
+      restauração da rota via `redirect` não apresenta erros de consola. O
+      fallback e o refresh no domínio Pages continuam por validar.
+    - [ ] Definir **Settings > Pages > Source: GitHub Actions** e validar a
+      integridade JavaScript no browser após o deployment.
+    - [ ] Publicar aplicação e dados validados num único artefacto.
+4.  [ ] **Fase 4 — Validação:** testar navegação, refresh, dados, desktop,
+    mobile, consola e condições de custo no endereço público.
+5.  [ ] **Fase 5 — Automatização:** só depois de aprovada a publicação
+    inicial, agendar atualizações GTFS e relatório por operador.
+6.  [ ] **Fase 6 — Operação:** documentar manutenção, diagnóstico e
+    recuperação da última publicação válida.
+
+**Gate:** o utilizador autorizou a preparação, mas não a publicação. O
+deployment continua bloqueado: obter autorização/termos para o feed CP e a
+API da Carris Metropolitana, confirmar que a licença CARRIS registada para
+`v2.8` também cobre o endpoint `v2.11`, e atualizar os dados quando necessário
+antes de executar o workflow. Configurar a origem Pages como GitHub Actions
+nas definições do repositório antes de executar o workflow. Não houve commit,
+push, dispatch ou deployment.
+Critérios completos e pressupostos a confirmar:
+[`publication.md`](publication.md).
+
+Pendências de M12: confirmar aplicação da licença CARRIS à versão `v2.11`,
+obter termos/autorização para a API da Carris Metropolitana e para o feed CP,
+e encontrar uma URL válida da Transtejo/Soflusa. A licença CC BY 4.0 da
+Fertagus está confirmada no NAP 185.
+Limitações ainda abertas: favoritos de autocarro antigos sem sentido pedem a
+escolha do sentido; a recuperação visual de favoritos duplicados permanece
+por implementar (M9.1/M9.2); a desambiguação dos destinos repetidos (CP e
+Fertagus) fica para o lote seguinte.

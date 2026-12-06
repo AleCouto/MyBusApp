@@ -8,7 +8,7 @@
 
 ## 1. Princípios
 
-1. **Framework-first.** .NET 9, Blazor WebAssembly, Bootstrap 5 e
+1. **Framework-first.** .NET 10, Blazor WebAssembly, Bootstrap 5 e
    `System.Text.Json` resolvem o problema antes de qualquer biblioteca.
 2. **Cirúrgico.** Alterar só o necessário. Preservar estrutura, nomes e
    formatação do código em volta; não refatorar métodos que não causam o bug.
@@ -98,7 +98,7 @@ dotnet test MyBusApp.Tests/MyBusApp.Tests.csproj
 
 ## 7. Checklist antes de decidir
 
-1. Resolve-se com .NET 9 / Blazor nativo? → faz.
+1. Resolve-se com .NET 10 / Blazor nativo? → faz.
 2. Resolve-se com classes Bootstrap? → faz.
 3. Resolve-se com um helper simples? → faz.
 4. Já existe um padrão no projeto? → segue-o.

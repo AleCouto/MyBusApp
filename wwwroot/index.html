@@ -10,6 +10,12 @@
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link href="MyBusApp.styles.css" rel="stylesheet" />
+    <script>
+        const redirectPath = new URLSearchParams(window.location.search).get("redirect");
+        if (redirectPath && redirectPath.startsWith("/MyBusApp/")) {
+            window.history.replaceState(null, "", redirectPath);
+        }
+    </script>
 </head>
 
 <body>

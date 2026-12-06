@@ -63,7 +63,7 @@ public sealed class FavoritesDashboardTests
         Assert.Contains("Consulta concluída sem partidas disponíveis.", html);
         Assert.Contains("Destino funcional", html);
         Assert.Contains("Paragem funcional", html);
-        Assert.Contains("href=\"/buses?provider=Metropolitana&amp;line=4725&amp;stop=stop%2Fid%261&amp;direction=dir-test\"", html);
+        Assert.Contains("href=\"buses?provider=Metropolitana&amp;line=4725&amp;stop=stop%2Fid%261&amp;direction=dir-test\"", html);
         Assert.Contains("Linha", html);
         Assert.Contains("Destino", html);
         Assert.Contains("Paragem", html);
@@ -418,9 +418,9 @@ public sealed class FavoritesDashboardTests
         Assert.Contains("Selecionar estação e destino", html);
         Assert.Contains("Destino: Entroncamento", html);
         Assert.Contains("Destino: Lisboa Santa Apolonia", html);
-        Assert.Contains("href=\"/trains?provider=Cp&amp;station=abrantes-id&amp;destination=route-entr-on\"", html);
-        Assert.Contains("href=\"/trains?provider=Cp&amp;station=abrantes-id&amp;destination=route-abr-lis\"", html);
-        Assert.Contains("href=\"/trains?provider=Cp&amp;station=abrantes-id\"", html);
+        Assert.Contains("href=\"trains?provider=Cp&amp;station=abrantes-id&amp;destination=route-entr-on\"", html);
+        Assert.Contains("href=\"trains?provider=Cp&amp;station=abrantes-id&amp;destination=route-abr-lis\"", html);
+        Assert.Contains("href=\"trains?provider=Cp&amp;station=abrantes-id\"", html);
         Assert.DoesNotContain("Destino: Guarda", html);
         Assert.Contains("Ocorreu um erro ao consultar este favorito.", html);
         Assert.Contains("Partida para Entroncamento", html);
@@ -468,8 +468,8 @@ public sealed class FavoritesDashboardTests
         var decodedHtml = System.Net.WebUtility.HtmlDecode(html);
         Assert.Contains("Paragem sem linha", decodedHtml);
         Assert.Contains("Paragem indisponível", decodedHtml);
-        Assert.Contains("href=\"/buses?provider=Metropolitana&amp;line=missing-line&amp;stop=stop-1&amp;direction=dir-test\"", html);
-        Assert.Contains("href=\"/buses?provider=Metropolitana&amp;line=4725&amp;stop=missing-stop&amp;direction=dir-test\"", html);
+        Assert.Contains("href=\"buses?provider=Metropolitana&amp;line=missing-line&amp;stop=stop-1&amp;direction=dir-test\"", html);
+        Assert.Contains("href=\"buses?provider=Metropolitana&amp;line=4725&amp;stop=missing-stop&amp;direction=dir-test\"", html);
         Assert.Contains("O destino guardado já não está disponível na fonte.", decodedHtml);
         Assert.Equal(favorites, await provider.GetRequiredService<FavoriteStore>().LoadAsync());
         Assert.Equal(savedJson, ((MemoryJsRuntime)provider.GetRequiredService<IJSRuntime>()).StoredValue);
@@ -626,7 +626,7 @@ public sealed class FavoritesDashboardTests
         var decodedHtml = System.Net.WebUtility.HtmlDecode(html);
         Assert.Contains("Este favorito antigo não guarda o sentido", decodedHtml);
         Assert.Contains("Selecionar sentido e paragem", decodedHtml);
-        Assert.Contains("href=\"/buses?provider=Metropolitana&amp;line=4725&amp;stop=legacy-stop\"", html);
+        Assert.Contains("href=\"buses?provider=Metropolitana&amp;line=4725&amp;stop=legacy-stop\"", html);
         Assert.Null(busService.GetDirection("legacy-stop"));
     }
 
@@ -717,7 +717,7 @@ public sealed class FavoritesDashboardTests
         Assert.Contains("Aeroporto", html);
         Assert.Contains("12:05", html);
         Assert.Contains("Agendado", html);
-        Assert.Contains("href=\"/metro?station=central&amp;destination=central-airport\"", html);
+        Assert.Contains("href=\"metro?station=central&amp;destination=central-airport\"", html);
     }
 
     [Fact]
@@ -807,10 +807,10 @@ public sealed class FavoritesDashboardTests
         Assert.Equal("4725_0_2", busService.GetDirection("stop-1"));
         Assert.Null(busService.GetDirection("stop-2"));
         Assert.Contains(
-            "href=\"/buses?provider=Metropolitana&amp;line=4725&amp;stop=stop-1&amp;direction=4725_0_2\"",
+            "href=\"buses?provider=Metropolitana&amp;line=4725&amp;stop=stop-1&amp;direction=4725_0_2\"",
             html);
         Assert.Contains(
-            "href=\"/buses?provider=Metropolitana&amp;line=4725&amp;stop=stop-2\"",
+            "href=\"buses?provider=Metropolitana&amp;line=4725&amp;stop=stop-2\"",
             html);
         Assert.DoesNotContain("stop-2&amp;direction=", html);
     }

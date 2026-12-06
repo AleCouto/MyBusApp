@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <script>
+        const redirectPath = window.location.pathname + window.location.search + window.location.hash;
+        window.location.replace("/MyBusApp/?redirect=" + encodeURIComponent(redirectPath));
+    </script>
+    <title>MyBusApp</title>
+</head>
+<body></body>
+</html>

@@ -50,6 +50,16 @@ ficheiro da linha consultada.
 ## Invariantes
 
 - **Nunca** processar GTFS no browser; o browser só lê o JSON gerado.
+- A geração é feita numa pasta temporária. Só depois de produzir e validar
+  linhas e manifesto, o generator instala os ficheiros de linha e atualiza o
+  manifesto por último.
+- Após a atualização bem-sucedida, ficheiros de linha antigos reconhecidos
+  pelo formato gerado são removidos. Ficheiros não gerados pelo generator são
+  preservados.
+- Se a geração falhar antes da instalação, a geração atual continua intacta.
+  Se a instalação falhar, o manifesto antigo continua a ser a referência;
+  ficheiros novos não referenciados podem ficar até à próxima geração
+  bem-sucedida.
 - Uma linha lógica é identificada por `route_short_name`. Rotas diferentes com
   o mesmo número são agrupadas; `route_short_name` vazio faz o gerador falhar
   (não se inventa uma identidade).
