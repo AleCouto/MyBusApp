@@ -1,49 +1,35 @@
-﻿<div class="top-row navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="./">MyBusApp</a>
-        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+<div class="nav-menu">
+    <div class="top-row navbar navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="./">MyBusApp</a>
+        </div>
     </div>
-</div>
 
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="nav flex-column">
+    <nav class="nav nav-scrollable">
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="./" Match="NavLinkMatch.All">
+            <NavLink class="nav-link" href="./" Match="NavLinkMatch.All" title="Favoritos">
                 <span class="transport-icon" aria-hidden="true">🏠</span> Favoritos
             </NavLink>
         </div>
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="buses">
+            <NavLink class="nav-link" href="buses" title="Autocarros">
                 <span class="transport-icon" aria-hidden="true">🚌</span> Autocarros
             </NavLink>
         </div>
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="metro">
+            <NavLink class="nav-link" href="metro" title="Metro">
                 <span class="transport-icon" aria-hidden="true">🚇</span> Metro
             </NavLink>
         </div>
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="trains">
+            <NavLink class="nav-link" href="trains" title="Comboios">
                 <span class="transport-icon" aria-hidden="true">🚆</span> Comboios
             </NavLink>
         </div>
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="boats">
+            <NavLink class="nav-link" href="boats" title="Barcos">
                 <span class="transport-icon" aria-hidden="true">⛴️</span> Barcos
             </NavLink>
         </div>
     </nav>
 </div>
-
-@code {
-    private bool collapseNavMenu = true;
-
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
-
-    private void ToggleNavMenu()
-    {
-        collapseNavMenu = !collapseNavMenu;
-    }
-}
