@@ -987,8 +987,10 @@ até essas integrações serem excluídas do artefacto.
 **Atualização em 2026-12-08:** o utilizador confirmou que as condições de
 redistribuição do feed CP e da versão Carris v2.11 estão resolvidas. Ambos
 passam a integrar a atualização automática juntamente com Fertagus e Metro;
-o workflow não dispõe de uma validação automática desses termos para CP e
-Carris, ao contrário da verificação de metadados feita para Fertagus e Metro.
+o workflow não dispõe de uma validação automática desses termos para CP ou
+Carris. A licença CC BY 4.0 de Fertagus está confirmada no NAP 185, mas também
+não é verificada pelo workflow; apenas os metadados do Metro são verificados
+automaticamente.
 
 **Critérios:** nenhuma fonte considerada disponível sem evidência
 verificável; estratégia documentada para horários programados e
@@ -1204,7 +1206,7 @@ validação e publicação.
     em ficheiros versionados.
 -   [x] Executar o generator e validar ZIP, manifesto versionado e ficheiros
     referenciados para os quatro feeds; verificar automaticamente os metadados
-    de licença de Fertagus e Metro.
+    de licença do Metro.
 -   [x] Publicar somente após a geração completa; um erro falha o workflow e
     preserva o último deployment válido.
 -   [x] Evitar deployment agendado quando os hashes dos quatro feeds não
@@ -1400,10 +1402,11 @@ para a visibilidade do repositório, conta e limites aplicáveis.
 **Gate atual:** o deployment inicial está ativo. A automatização pública
 regenera CP, Carris Lisboa, Fertagus e Metro; valida os ZIPs, manifestos e
 referências antes de publicar e não faz novo deployment agendado quando os
-feeds não mudam. Os metadados de licença de Fertagus e Metro são verificados
-automaticamente. Para CP e Carris v2.11, a inclusão segue a confirmação do
+feeds não mudam. Os metadados de licença do Metro são verificados
+automaticamente. A inclusão de CP e Carris v2.11 segue a confirmação do
 utilizador em 2026-12-08 de que as condições de redistribuição estão
-resolvidas; não existe verificação automática desses termos no workflow.
+resolvidas; a licença CC BY 4.0 de Fertagus está confirmada no NAP 185, mas
+não é verificada pelo workflow.
 Critérios completos e pressupostos a confirmar:
 [`publication.md`](publication.md).
 

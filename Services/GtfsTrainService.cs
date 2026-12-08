@@ -35,9 +35,13 @@ public class GtfsTrainService : ITrainService
     public string OperatorName => _operatorName;
 
     public async Task<List<TrainLine>> GetLinesAsync()
-        => (await LoadManifestAsync())?.Lines
+    {
+        var lines = (await LoadManifestAsync())?.Lines
             .Select(line => new TrainLine(line.Number, line.Name))
             .ToList() ?? [];
+        _logger.Info(nameof(GtfsTrainService), $"{_operatorName}: loaded {lines.Count} lines.");
+        return lines;
+    }
 
     public async Task<List<TrainStation>> GetStationsForLineAsync(string lineNumber)
     {
@@ -45,7 +49,7 @@ public class GtfsTrainService : ITrainService
         if (line is null)
             return [];
 
-        return line.Stops
+        var stations = line.Stops
             .Where(stop => !string.IsNullOrWhiteSpace(stop.Id))
             .GroupBy(stop => stop.Id, StringComparer.Ordinal)
             .Select(group => new TrainStation(
@@ -57,10 +61,13 @@ public class GtfsTrainService : ITrainService
             .OrderBy(station => station.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(station => station.Id, StringComparer.Ordinal)
             .ToList();
+        _logger.Info(nameof(GtfsTrainService), $"{_operatorName}: loaded {stations.Count} stations for line '{lineNumber}'.");
+        return stations;
     }
 
     public async Task<List<TrainStation>> GetStationsAsync()
-        => (await GetAllLineDataAsync())
+    {
+        var stations = (await GetAllLineDataAsync())
             .SelectMany(line => line.Stops)
             .Where(stop => !string.IsNullOrWhiteSpace(stop.Id))
             .GroupBy(stop => stop.Id, StringComparer.Ordinal)
@@ -73,6 +80,9 @@ public class GtfsTrainService : ITrainService
             .OrderBy(station => station.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(station => station.Id, StringComparer.Ordinal)
             .ToList();
+        _logger.Info(nameof(GtfsTrainService), $"{_operatorName}: loaded {stations.Count} stations.");
+        return stations;
+    }
 
     public async Task<List<TrainDirection>> GetDestinationsAsync(string stationId)
     {
@@ -101,10 +111,12 @@ public class GtfsTrainService : ITrainService
             }
         }
 
-        return destinations.Values
+        var results = destinations.Values
             .OrderBy(direction => direction.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(direction => direction.Id, StringComparer.Ordinal)
             .ToList();
+        _logger.Info(nameof(GtfsTrainService), $"{_operatorName}: found {results.Count} destinations for station '{stationId}'.");
+        return results;
     }
 
     public async Task<List<TrainDeparture>> GetDeparturesAsync(string stationId, string directionId)
@@ -159,12 +171,14 @@ public class GtfsTrainService : ITrainService
             }
         }
 
-        return candidates
+        var departures = candidates
             .OrderBy(candidate => candidate.ScheduledAt)
             .ThenBy(candidate => candidate.TripId, StringComparer.Ordinal)
             .Take(5)
             .Select(candidate => candidate.Departure)
             .ToList();
+        _logger.Info(nameof(GtfsTrainService), $"{_operatorName}: returned {departures.Count} departures for station '{stationId}'.");
+        return departures;
     }
 
     public static bool IsServiceActive(GtfsStaticLine line, string serviceId, DateTime date)
@@ -317,6 +331,7 @@ public class GtfsTrainService : ITrainService
             }
 
             _manifestLoaded = true;
+            _logger.Info(nameof(GtfsTrainService), $"{_operatorName}: loaded manifest with {manifest.Lines.Count} lines.");
             return _manifest = manifest;
         }
     }

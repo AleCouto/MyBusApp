@@ -84,13 +84,16 @@ Pages/Metro.razor
   `manifest.json` + um JSON por linha lógica.
 - O generator gera numa pasta temporária, instala os ficheiros de linha antes
   do manifesto e, após a atualização bem-sucedida, remove versões antigas
-  geradas que já não são referenciadas.
+  geradas que já não são referenciadas. Durante a execução, escreve progresso
+  e contagens de rotas e viagens na consola.
 - O manifesto tem `version`, `generatedAtUtc`, `feedHash` e a lista de
   ficheiros; a app carrega o manifesto uma vez por sessão e só o ficheiro da
   linha consultada.
 - `CarrisLisboaService` (autocarros) e `GtfsTrainService` (comboios) partilham
   o formato, não o contrato: um implementa `IBusService`, o outro
   `ITrainService`.
+- Estes serviços usam `AppLogger` para registar carregamentos e resumos das
+  consultas GTFS na consola do browser.
 - Os dados vivem em `wwwroot/data/<operador>/` e a base URL vem da
   configuração (`Apis:Carris:StaticDataBaseUrl`, `Apis:Cp`,
   `Apis:Fertagus`, `Apis:MetroLisboa`), para poder apontar para CDN em produção.

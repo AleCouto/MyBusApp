@@ -35,9 +35,12 @@ public sealed class GtfsStaticDataGenerator
 
     private static int GenerateIntoDirectory(string gtfsZipPath, string outputDirectory)
     {
+        Console.WriteLine("A carregar GTFS...");
         using var archive = ZipFile.OpenRead(gtfsZipPath);
         var routes = ReadRoutes(archive);
+        Console.WriteLine($"Rotas encontradas: {routes.Count}");
         var trips = ReadTrips(archive);
+        Console.WriteLine($"Viagens encontradas: {trips.Count}");
         var stops = ReadStops(archive);
         var calendars = ReadCalendars(archive);
         var calendarDates = ReadCalendarDates(archive);
@@ -61,8 +64,10 @@ public sealed class GtfsStaticDataGenerator
                 builder.Trips.Add(trip);
         }
 
+        Console.WriteLine("A ler horários das paragens...");
         ReadStopTimesStreaming(archive, tripsById, buildersByRouteId);
 
+        Console.WriteLine("A gerar ficheiros de saída...");
         var manifestLines = new List<GtfsStaticManifestLine>();
         var feedHash = ComputeFeedHash(gtfsZipPath);
         var outputNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -174,7 +179,7 @@ public sealed class GtfsStaticDataGenerator
 
         CopyFileAtomically(stagedManifestPath, Path.Combine(outputPath, "manifest.json"));
         RemoveObsoleteGeneratedFiles(linesDirectory, activeFileNames);
-        Console.WriteLine($"Generated {lineCount} line files in {outputPath}.");
+        Console.WriteLine($"Ficheiros de linha gerados: {lineCount}. Destino: {outputPath}");
     }
 
     private static string GetLineFileName(string relativeFile)

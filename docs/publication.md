@@ -27,12 +27,14 @@ push para `main` e manualmente; atualiza os quatro feeds estáticos (CP, Carris
 Lisboa, Fertagus e Metro) duas vezes por dia ou quando a execução manual mantém
 `refresh_gtfs` selecionado. A execução agendada ocorre todos os dias às 04:17
 e 16:17 UTC. Os quatro ZIPs, manifestos e ficheiros referenciados
-são validados antes de integrar os JSON no artefacto. A licença continua a ser
-verificada automaticamente nos metadados de Fertagus e Metro; a inclusão de CP
-e Carris v2.11 baseia-se na confirmação do utilizador, em 2026-12-08, de que
-as respetivas condições de redistribuição estão resolvidas. Se não houver
-alterações numa execução agendada, não há novo deployment. Pushes publicam a
-aplicação e os dados versionados sem voltar a descarregar os feeds.
+são validados antes de integrar os JSON no artefacto. A licença do Metro é
+verificada automaticamente nos metadados. A inclusão de CP e Carris v2.11
+baseia-se na confirmação do utilizador, em 2026-12-08, de que as respetivas
+condições de redistribuição estão resolvidas; Fertagus mantém a licença CC BY
+4.0 confirmada no registo NAP 185, mas o workflow já não verifica esse
+metadado. Se não houver alterações numa execução agendada, não há novo
+deployment. Pushes publicam a aplicação e os dados versionados sem voltar a
+descarregar os feeds.
 
 Verificação inicial em 2026-12-02: o repositório é público; os runners GitHub-hosted
 padrão são gratuitos para repositórios públicos. A documentação do Pages
@@ -149,10 +151,11 @@ descarregado e validado antes de chamar o generator; o manifesto e cada ficheiro
 referenciado também são verificados. Uma falha termina a execução sem
 substituir o deployment atual. As execuções agendadas só publicam se pelo menos
 um hash de feed mudar. O resumo identifica os feeds atualizados ou inalterados.
-Os metadados de licença são verificados automaticamente para Fertagus e Metro;
-a inclusão de CP e Carris v2.11 decorre da confirmação do utilizador em
-2026-12-08. Antes de acrescentar outras fontes, confirmar a URL oficial, o
-formato e as condições de redistribuição da versão do feed.
+Os metadados de licença do Metro são verificados automaticamente. A inclusão
+de CP e Carris v2.11 decorre da confirmação do utilizador em 2026-12-08; a
+licença CC BY 4.0 da Fertagus está confirmada no registo NAP 185, mas não é
+verificada pelo workflow. Antes de acrescentar outras fontes, confirmar a URL
+oficial, o formato e as condições de redistribuição da versão do feed.
 
 ## Fase 6 — Manutenção e recuperação
 

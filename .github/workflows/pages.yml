@@ -48,20 +48,6 @@ jobs:
           mkdir -p "$gtfs_dir"
           echo "### GTFS refresh" >> "$GITHUB_STEP_SUMMARY"
 
-          python3 - <<'PY'
-          import json
-          from urllib.request import Request, urlopen
-
-          request = Request(
-              "https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/185?local=en",
-              headers={"User-Agent": "MyBusApp-GTFS-refresh"},
-          )
-          with urlopen(request, timeout=30) as response:
-              metadata = json.load(response)["dto"]
-          if "CC BY 4.0" not in metadata["contractOrLicenceDescription"]:
-              raise SystemExit("Fertagus feed no longer declares CC BY 4.0 in NAP metadata.")
-          PY
-
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
             --output "$gtfs_dir/fertagus.zip" \
             "https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip"

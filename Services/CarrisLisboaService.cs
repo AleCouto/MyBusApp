@@ -42,6 +42,9 @@ public sealed class CarrisLisboaService : IBusService
     public async Task<BusLine?> GetLineAsync(string lineNumber)
     {
         var line = await GetLineDataAsync(lineNumber);
+        _logger.Info(nameof(CarrisLisboaService), line is null
+            ? $"Line '{lineNumber}' was not found."
+            : $"Loaded line '{line.Number}'.");
         return line is null ? null : new BusLine(line.Number, line.Number, line.Name, "#dc3545", Provider);
     }
 
@@ -51,11 +54,13 @@ public sealed class CarrisLisboaService : IBusService
         if (line is null) return [];
 
         var stopsById = line.Stops.ToDictionary(stop => stop.Id, StringComparer.Ordinal);
-        return line.Directions
+        var directions = line.Directions
             .Select(direction => new BusDirection(
                 direction.Id,
                 GetDirectionName(line, direction, stopsById)))
             .ToList();
+        _logger.Info(nameof(CarrisLisboaService), $"Loaded {directions.Count} directions for line '{lineId}'.");
+        return directions;
     }
 
     private static string GetDirectionName(
@@ -112,11 +117,13 @@ public sealed class CarrisLisboaService : IBusService
             .Select(group => group.OrderBy(stopTime => stopTime.Sequence).First())
             .OrderBy(stopTime => stopTime.Sequence);
 
-        return stopTimes
+        var stops = stopTimes
             .Where(stopTime => stopsById.ContainsKey(stopTime.StopId))
             .Select(stopTime => stopsById[stopTime.StopId])
             .Select(stop => new BusStop(stop.Id, stop.Name, stop.Locality))
             .ToList();
+        _logger.Info(nameof(CarrisLisboaService), $"Loaded {stops.Count} stops for line '{lineId}' and direction '{directionId}'.");
+        return stops;
     }
 
     public async Task<List<BusArrival>> GetArrivalsAsync(string stopId, string lineId, string? directionId = null)
@@ -126,7 +133,9 @@ public sealed class CarrisLisboaService : IBusService
 
         var lisbonZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Lisbon");
         var now = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, lisbonZone);
-        return GetUpcomingArrivals(line, stopId, now, directionId);
+        var arrivals = GetUpcomingArrivals(line, stopId, now, directionId);
+        _logger.Info(nameof(CarrisLisboaService), $"Returned {arrivals.Count} scheduled arrivals for stop '{stopId}' and line '{lineId}'.");
+        return arrivals;
     }
 
     public static List<BusArrival> GetUpcomingArrivals(
@@ -326,6 +335,7 @@ public sealed class CarrisLisboaService : IBusService
             }
 
             _manifestLoaded = true;
+            _logger.Info(nameof(CarrisLisboaService), $"Loaded static data manifest with {manifest.Lines.Count} lines.");
             return _manifest = manifest;
         }
     }
