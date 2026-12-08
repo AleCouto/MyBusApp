@@ -984,6 +984,12 @@ Os registos NAP estão ligados nos próprios IDs acima; os direitos do CP e da
 API da Carris Metropolitana bloqueiam a publicação até haver autorização ou
 até essas integrações serem excluídas do artefacto.
 
+**Atualização em 2026-12-08:** o utilizador confirmou que as condições de
+redistribuição do feed CP e da versão Carris v2.11 estão resolvidas. Ambos
+passam a integrar a atualização automática juntamente com Fertagus e Metro;
+o workflow não dispõe de uma validação automática desses termos para CP e
+Carris, ao contrário da verificação de metadados feita para Fertagus e Metro.
+
 **Critérios:** nenhuma fonte considerada disponível sem evidência
 verificável; estratégia documentada para horários programados e
 realtime, quando possível.
@@ -1191,26 +1197,28 @@ funcionam no browser.
 **Objetivo:** executar automaticamente aquisição, transformação,
 validação e publicação.
 
--   [x] Criar execução semanal e manual em `.github/workflows/pages.yml`;
+-   [x] Criar execução diária duas vezes e manual em
+    `.github/workflows/pages.yml`;
     pushes para `main` continuam a publicar a aplicação sem descarregar feeds.
 -   [ ] Configurar secrets quando necessários; nunca guardar credenciais
     em ficheiros versionados.
--   [x] Executar o generator e validar ZIP, licença publicada, manifesto
-    versionado e ficheiros referenciados para Fertagus e Metro.
+-   [x] Executar o generator e validar ZIP, manifesto versionado e ficheiros
+    referenciados para os quatro feeds; verificar automaticamente os metadados
+    de licença de Fertagus e Metro.
 -   [x] Publicar somente após a geração completa; um erro falha o workflow e
     preserva o último deployment válido.
--   [x] Evitar deployment agendado quando os hashes de ambos os feeds não
+-   [x] Evitar deployment agendado quando os hashes dos quatro feeds não
     mudam; apresentar resumo por operador.
 -   [x] Tornar falhas de download, licença ou validação visíveis no workflow.
--   [x] Agendar semanalmente.
+-   [x] Agendar duas vezes por dia, às 04:17 e 16:17 UTC.
 -   [ ] Confirmar frequência recomendada pelas fontes oficiais.
--   [ ] Acrescentar Carris v2.11 depois de confirmar os termos dessa versão.
--   [ ] Acrescentar CP só depois de obter autorização de redistribuição.
+-   [x] Acrescentar Carris v2.11 e CP após confirmação do utilizador de que
+    as condições de redistribuição estão resolvidas.
 -   [ ] Testar falhas de rede, feed inválido e erro de publicação.
 
-**Estado:** implementação preparada; validar manualmente no GitHub Actions
-depois do push. **Critérios:** workflow manual e programado funcionam; falhas
-preservam o último deployment válido; execução auditável.
+**Estado:** configuração preparada para os quatro feeds; validar manualmente
+no GitHub Actions depois do push. **Critérios:** workflow manual e programado
+funcionam; falhas preservam o último deployment válido; execução auditável.
 
 ### \[ \] M18 --- Consolidação e qualidade
 
@@ -1383,25 +1391,23 @@ para a visibilidade do repositório, conta e limites aplicáveis.
 4.  [~] **Fase 4 — Validação:** publicação verificada manualmente pelo
     utilizador; testar ainda refresh direto, desktop/mobile, consola e
     condições de custo no endereço público.
-5.  [~] **Fase 5 — Automatização:** preparar workflow semanal e manual para
-    atualizar feeds autorizados; falta validar a execução no GitHub Actions.
+5.  [~] **Fase 5 — Automatização:** workflow duas vezes ao dia e manual
+    configurado para atualizar os quatro feeds; falta validar a execução no
+    GitHub Actions.
 6.  [ ] **Fase 6 — Operação:** documentar manutenção, diagnóstico e
     recuperação da última publicação válida.
 
 **Gate atual:** o deployment inicial está ativo. A automatização pública
-regenera Fertagus e Metro de Lisboa, cujos metadados oficiais indicam CC BY
-4.0; valida ZIP, manifesto e referências antes de publicar, e não faz novo
-deployment agendado quando os feeds não mudam. A revisão geral dos termos foi
-adiada durante a fase de testes por indicação do utilizador, mas isso não é
-autorização para redistribuir fontes sem licença confirmada. CP não é
-regenerado; Carris v2.11 fica fora da automatização até confirmar que os
-termos da versão v2.8 também se aplicam a esse endpoint. A aplicação atual
-continua a servir os dados existentes desses operadores sem os atualizar.
+regenera CP, Carris Lisboa, Fertagus e Metro; valida os ZIPs, manifestos e
+referências antes de publicar e não faz novo deployment agendado quando os
+feeds não mudam. Os metadados de licença de Fertagus e Metro são verificados
+automaticamente. Para CP e Carris v2.11, a inclusão segue a confirmação do
+utilizador em 2026-12-08 de que as condições de redistribuição estão
+resolvidas; não existe verificação automática desses termos no workflow.
 Critérios completos e pressupostos a confirmar:
 [`publication.md`](publication.md).
 
-Pendências de M12: confirmar aplicação da licença CARRIS à versão `v2.11`,
-obter termos/autorização para a API da Carris Metropolitana e para o feed CP,
+Pendências de M12: obter termos/autorização para a API da Carris Metropolitana
 e encontrar uma URL válida da Transtejo/Soflusa. A licença CC BY 4.0 da
 Fertagus está confirmada no NAP 185.
 Limitações ainda abertas: favoritos de autocarro antigos sem sentido pedem a

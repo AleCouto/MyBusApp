@@ -23,17 +23,16 @@ qualquer conteúdo enviado ao browser é público.
 Estado em 2026-12-08: a aplicação está publicada no GitHub Pages e foi
 verificada manualmente pelo utilizador. O workflow
 [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publica em
-push para `main` e manualmente; atualiza Fertagus e Metro semanalmente ou
-quando a execução manual mantém `refresh_gtfs` selecionado. Os feeds são
-validados antes de integrar os JSON no artefacto. Se não houver alterações
-numa execução agendada, não há novo deployment.
-
-A atualização automática limita-se aos feeds com licença CC BY 4.0 confirmada
-nos metadados oficiais: Fertagus e Metro de Lisboa. O feed CP e o endpoint
-Carris v2.11 não são regenerados automaticamente enquanto a autorização ou
-aplicação da licença não estiver confirmada. A revisão geral dos termos foi
-adiada durante a fase de testes por indicação do utilizador; isso não equivale
-a autorização para redistribuir fontes sem licença confirmada.
+push para `main` e manualmente; atualiza os quatro feeds estáticos (CP, Carris
+Lisboa, Fertagus e Metro) duas vezes por dia ou quando a execução manual mantém
+`refresh_gtfs` selecionado. A execução agendada ocorre todos os dias às 04:17
+e 16:17 UTC. Os quatro ZIPs, manifestos e ficheiros referenciados
+são validados antes de integrar os JSON no artefacto. A licença continua a ser
+verificada automaticamente nos metadados de Fertagus e Metro; a inclusão de CP
+e Carris v2.11 baseia-se na confirmação do utilizador, em 2026-12-08, de que
+as respetivas condições de redistribuição estão resolvidas. Se não houver
+alterações numa execução agendada, não há novo deployment. Pushes publicam a
+aplicação e os dados versionados sem voltar a descarregar os feeds.
 
 Verificação inicial em 2026-12-02: o repositório é público; os runners GitHub-hosted
 padrão são gratuitos para repositórios públicos. A documentação do Pages
@@ -143,15 +142,17 @@ Validar no endereço público:
 
 ## Fase 5 — Atualizações automatizadas
 
-O workflow já tem execução semanal e manual para os feeds autorizados. Cada
-feed é descarregado e validado antes de chamar o generator; um erro termina a
-execução sem substituir o deployment atual. As execuções agendadas só publicam
-se pelo menos um hash de feed mudar. O resumo da execução identifica os feeds
-atualizados ou inalterados.
-
-Antes de acrescentar fontes, confirmar a URL oficial, o formato e as condições
-de redistribuição dessa versão do feed. A execução atual exclui CP e Carris
-v2.11; não ampliar a lista sem resolver essas pendências.
+O workflow tem duas execuções diárias (04:17 e 16:17 UTC) e uma execução
+manual para os quatro feeds estáticos
+suportados: CP, Carris Lisboa, Fertagus e Metro de Lisboa. Cada ZIP é
+descarregado e validado antes de chamar o generator; o manifesto e cada ficheiro
+referenciado também são verificados. Uma falha termina a execução sem
+substituir o deployment atual. As execuções agendadas só publicam se pelo menos
+um hash de feed mudar. O resumo identifica os feeds atualizados ou inalterados.
+Os metadados de licença são verificados automaticamente para Fertagus e Metro;
+a inclusão de CP e Carris v2.11 decorre da confirmação do utilizador em
+2026-12-08. Antes de acrescentar outras fontes, confirmar a URL oficial, o
+formato e as condições de redistribuição da versão do feed.
 
 ## Fase 6 — Manutenção e recuperação
 

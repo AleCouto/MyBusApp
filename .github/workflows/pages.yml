@@ -5,11 +5,12 @@ on:
     branches:
       - main
   schedule:
-    - cron: "17 4 * * 1"
+    - cron: "17 4 * * *"
+    - cron: "17 16 * * *"
   workflow_dispatch:
     inputs:
       refresh_gtfs:
-        description: Refresh and validate the approved GTFS feeds before publishing
+        description: Refresh and validate all supported GTFS feeds before publishing
         type: boolean
         required: true
         default: true
@@ -37,7 +38,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Refresh and validate approved GTFS feeds
+      - name: Refresh and validate all static GTFS feeds
         id: refresh-gtfs
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_gtfs)
         run: |
@@ -91,7 +92,16 @@ jobs:
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
             --output "$gtfs_dir/metro-lisboa.zip" "$metro_url"
 
-          python3 - "$gtfs_dir/fertagus.zip" "$gtfs_dir/metro-lisboa.zip" <<'PY'
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            --output "$gtfs_dir/cp.zip" \
+            "https://publico.cp.pt/gtfs/gtfs.zip"
+
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            --output "$gtfs_dir/carris-lisboa.zip" \
+            "https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS"
+
+          python3 - "$gtfs_dir/fertagus.zip" "$gtfs_dir/metro-lisboa.zip" \
+            "$gtfs_dir/cp.zip" "$gtfs_dir/carris-lisboa.zip" <<'PY'
           import sys
           import zipfile
 
@@ -165,6 +175,8 @@ jobs:
 
           refresh_feed fertagus "$gtfs_dir/fertagus.zip"
           refresh_feed metro-lisboa "$gtfs_dir/metro-lisboa.zip"
+          refresh_feed cp "$gtfs_dir/cp.zip"
+          refresh_feed carris-lisboa "$gtfs_dir/carris-lisboa.zip"
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
       - name: Configure GitHub Pages
