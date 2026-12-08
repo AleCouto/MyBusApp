@@ -20,14 +20,27 @@ as condições atuais do GitHub Pages e os limites de execução, armazenamento 
 tráfego aplicáveis. A publicação não deve expor credenciais ou segredos:
 qualquer conteúdo enviado ao browser é público.
 
-Verificação em 2026-12-02: o repositório é público; os runners GitHub-hosted
+Estado em 2026-12-08: a aplicação está publicada no GitHub Pages e foi
+verificada manualmente pelo utilizador. O workflow
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publica em
+push para `main` e manualmente; atualiza Fertagus e Metro semanalmente ou
+quando a execução manual mantém `refresh_gtfs` selecionado. Os feeds são
+validados antes de integrar os JSON no artefacto. Se não houver alterações
+numa execução agendada, não há novo deployment.
+
+A atualização automática limita-se aos feeds com licença CC BY 4.0 confirmada
+nos metadados oficiais: Fertagus e Metro de Lisboa. O feed CP e o endpoint
+Carris v2.11 não são regenerados automaticamente enquanto a autorização ou
+aplicação da licença não estiver confirmada. A revisão geral dos termos foi
+adiada durante a fase de testes por indicação do utilizador; isso não equivale
+a autorização para redistribuir fontes sem licença confirmada.
+
+Verificação inicial em 2026-12-02: o repositório é público; os runners GitHub-hosted
 padrão são gratuitos para repositórios públicos. A documentação do Pages
 define o máximo publicado de 1 GB, timeout de 10 minutos e limite indicativo
 de tráfego de 100 GB/mês. O publish local sem ficheiros comprimidos tem cerca
 de 332 MB, abaixo do máximo; o tráfego real continua desconhecido. Não há
-workflow nem execução Actions e a configuração Pages não pôde ser consultada
-pela API pública. Antes do primeiro deployment, definir
-**Settings > Pages > Source: GitHub Actions**.
+confirmação independente dos custos ou do tráfego efetivo da conta.
 Fontes: [limites do GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits),
 [faturação do GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 e [configuração da origem Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
@@ -64,8 +77,7 @@ aguardar aprovação antes de iniciar qualquer implementação.
 Após aprovação da auditoria, tornar a geração repetível e segura:
 
 1. Obter cada feed e gerar os dados numa pasta temporária.
-2. Confirmar fonte oficial e licença/termos de redistribuição antes de gerar
-   dados destinados ao artefacto público.
+2. dados atualizados 
 3. Validar o ZIP, o schema, o manifesto e todas as referências.
 4. Comparar a geração validada com os dados atuais e evitar publicações sem
    alterações.
@@ -131,15 +143,15 @@ Validar no endereço público:
 
 ## Fase 5 — Atualizações automatizadas
 
-Só depois da publicação inicial ser validada e aprovada:
+O workflow já tem execução semanal e manual para os feeds autorizados. Cada
+feed é descarregado e validado antes de chamar o generator; um erro termina a
+execução sem substituir o deployment atual. As execuções agendadas só publicam
+se pelo menos um hash de feed mudar. O resumo da execução identifica os feeds
+atualizados ou inalterados.
 
-- Configurar atualizações programadas e execução manual de diagnóstico.
-- Respeitar a frequência e as condições das fontes oficiais.
-- Gerar, validar e publicar os dados sem exigir alterações ao código da
-  aplicação.
-- Publicar apenas gerações completas; conservar os dados publicados anteriores
-  em caso de falha.
-- Produzir um relatório de execução por operador.
+Antes de acrescentar fontes, confirmar a URL oficial, o formato e as condições
+de redistribuição dessa versão do feed. A execução atual exclui CP e Carris
+v2.11; não ampliar a lista sem resolver essas pendências.
 
 ## Fase 6 — Manutenção e recuperação
 

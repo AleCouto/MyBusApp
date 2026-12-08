@@ -1,7 +1,18 @@
 name: Publish MyBusApp to GitHub Pages
 
 on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 4 * * 1"
   workflow_dispatch:
+    inputs:
+      refresh_gtfs:
+        description: Refresh and validate the approved GTFS feeds before publishing
+        type: boolean
+        required: true
+        default: true
 
 permissions:
   contents: read
@@ -15,6 +26,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      gtfs_changed: ${{ steps.refresh-gtfs.outputs.changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -23,6 +36,136 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: 10.0.x
+
+      - name: Refresh and validate approved GTFS feeds
+        id: refresh-gtfs
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_gtfs)
+        run: |
+          set -euo pipefail
+
+          gtfs_dir="$RUNNER_TEMP/gtfs"
+          mkdir -p "$gtfs_dir"
+          echo "### GTFS refresh" >> "$GITHUB_STEP_SUMMARY"
+
+          python3 - <<'PY'
+          import json
+          from urllib.request import Request, urlopen
+
+          request = Request(
+              "https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/185?local=en",
+              headers={"User-Agent": "MyBusApp-GTFS-refresh"},
+          )
+          with urlopen(request, timeout=30) as response:
+              metadata = json.load(response)["dto"]
+          if "CC BY 4.0" not in metadata["contractOrLicenceDescription"]:
+              raise SystemExit("Fertagus feed no longer declares CC BY 4.0 in NAP metadata.")
+          PY
+
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            --output "$gtfs_dir/fertagus.zip" \
+            "https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip"
+
+          metro_url="$(python3 - <<'PY'
+          import json
+          from urllib.request import Request, urlopen
+
+          request = Request(
+              "https://dados.gov.pt/api/1/datasets/gtfs-do-metropolitano-de-lisboa/",
+              headers={"User-Agent": "MyBusApp-GTFS-refresh"},
+          )
+          with urlopen(request, timeout=30) as response:
+              dataset = json.load(response)
+          if dataset.get("license") != "cc-by":
+              raise SystemExit("Metro GTFS is not currently marked cc-by in dados.gov.pt.")
+          resources = [
+              resource for resource in dataset.get("resources", [])
+              if resource.get("format", "").lower() == "zip"
+              and resource.get("url", "").startswith("https://dados.gov.pt/s/resources/")
+          ]
+          if not resources:
+              raise SystemExit("No downloadable ZIP resource found for the Metro GTFS dataset.")
+          print(max(resources, key=lambda resource: resource.get("created_at", ""))["url"])
+          PY
+          )"
+
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            --output "$gtfs_dir/metro-lisboa.zip" "$metro_url"
+
+          python3 - "$gtfs_dir/fertagus.zip" "$gtfs_dir/metro-lisboa.zip" <<'PY'
+          import sys
+          import zipfile
+
+          required = {"routes.txt", "trips.txt", "stops.txt", "stop_times.txt"}
+          for path in sys.argv[1:]:
+              with zipfile.ZipFile(path) as archive:
+                  bad_member = archive.testzip()
+                  if bad_member:
+                      raise SystemExit(f"Corrupt ZIP member in {path}: {bad_member}")
+                  names = {name.rsplit("/", 1)[-1] for name in archive.namelist()}
+                  missing = required - names
+                  if missing:
+                      raise SystemExit(f"{path} is missing GTFS files: {', '.join(sorted(missing))}")
+          PY
+
+          changed=false
+          refresh_feed() {
+            operator="$1"
+            zip_path="$2"
+            expected_hash="$(python3 - "$zip_path" <<'PY'
+          import hashlib
+          import sys
+
+          with open(sys.argv[1], "rb") as feed:
+              print(hashlib.sha256(feed.read()).hexdigest()[:16])
+          PY
+          )"
+            manifest="wwwroot/data/$operator/manifest.json"
+            current_hash="$(python3 - "$manifest" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          manifest = pathlib.Path(sys.argv[1])
+          if manifest.is_file():
+              print(json.loads(manifest.read_text())["feedHash"])
+          PY
+          )"
+            if [[ "$expected_hash" == "$current_hash" ]]; then
+              echo "$operator feed is unchanged."
+              echo "- **$operator:** unchanged; no Pages deployment needed for this feed." >> "$GITHUB_STEP_SUMMARY"
+              return
+            fi
+
+            dotnet run --project Tools/GtfsDataGenerator/GtfsDataGenerator.csproj -- \
+              --gtfs "$zip_path" --output "wwwroot/data/$operator"
+
+            python3 - "$manifest" "$expected_hash" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          manifest_path = pathlib.Path(sys.argv[1])
+          manifest = json.loads(manifest_path.read_text())
+          if manifest.get("version") != 2 or manifest.get("feedHash") != sys.argv[2]:
+              raise SystemExit(f"Invalid generated manifest: {manifest_path}")
+          lines = manifest.get("lines", [])
+          if not lines:
+              raise SystemExit(f"Generated manifest has no lines: {manifest_path}")
+          for line in lines:
+              relative = pathlib.PurePosixPath(line["file"])
+              if relative.is_absolute() or ".." in relative.parts:
+                  raise SystemExit(f"Unsafe manifest path in {manifest_path}: {line['file']}")
+              if not (manifest_path.parent / pathlib.Path(*relative.parts)).is_file():
+                  raise SystemExit(f"Manifest references a missing line file: {line['file']}")
+          PY
+            changed=true
+            echo "$operator feed updated and validated."
+          echo "- **$operator:** updated and validated." >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          refresh_feed fertagus "$gtfs_dir/fertagus.zip"
+          refresh_feed metro-lisboa "$gtfs_dir/metro-lisboa.zip"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
@@ -71,6 +214,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
+    if: github.event_name != 'schedule' || needs.build.outputs.gtfs_changed == 'true'
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

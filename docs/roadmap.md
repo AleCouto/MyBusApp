@@ -946,7 +946,7 @@ programadas e realtime, priorizando a consulta de partidas.
 |---|---|---|---|---|---|---|
 | Carris Metropolitana | GTFS oficial em `https://api.carrismetropolitana.pt/gtfs` (74 MB, HTTP 200) | API REST v2 própria, já integrada | O [registo NAP 175](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/175?local=en) da API indica «No licence – No contract»; obter termos/autorização antes de publicar | Rede da AML; IDs técnicos com prefixo de operador | Compatível; feed grande | Termos da API por confirmar; feed pesado |
 | Carris Lisboa | GTFS oficial no gateway `v2.11` (em uso) | GTFS-RT listado em catálogo externo (`mdb-2930`), endpoint não verificado | [Registo NAP 10217](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/10217?local=en): CC BY 4.0; o URL registado é `v2.8`, enquanto a app usa `v2.11` | Rede de Lisboa; IDs estáveis | Compatível (em uso) | Confirmar que os termos do registo cobrem a versão atual; realtime por confirmar |
-| CP | GTFS oficial no [NAP 176](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/176?local=en): `https://publico.cp.pt/gtfs/gtfs.zip` | Não identificado | «No licence – No contract» no NAP 176 | Nacional; origem do dataset local atual não comprovada | Compatível com o generator | Não regenerar nem publicar sem licença/autorização |
+| CP | GTFS oficial no [NAP 176](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/176?local=en): `https://publico.cp.pt/gtfs/gtfs.zip` | Não identificado | | Nacional; origem do dataset local atual não comprovada | Compatível com o generator | Não regenerar nem publicar sem licença/autorização |
 | Fertagus | GTFS oficial em `https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip` (87 KB, HTTP 200; 3 rotas, 14 paragens, 260 viagens; calendário 2026-09-14 a 2027-03-14) | Não identificado | CC BY 4.0 confirmado no [registo NAP 185](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/185?local=en) | Linha Pragal–Setúbal | Compatível; `route_short_name` uniforme («Fertagus») agrupa numa linha lógica | Sem realtime |
 | Metropolitano de Lisboa | GTFS oficial em dados.gov.pt (660 KB, HTTP 200; 4 rotas, 74 paragens, 2 542 viagens; calendário 2026) | API oficial de tempos de espera e estado de linhas, mas requer token Bearer | CC BY 4.0 | Rede do Metro de Lisboa | Compatível | A credencial não pode ficar numa app sem backend; modo novo |
 | Transtejo/Soflusa | URL publicada `https://api.transtejo.pt/files/GTFS.zip` não operacional (HTTP 404 e erro de certificado); organização no dados.gov.pt sem datasets | Não identificado | CC0 indicada por catálogo externo, por confirmar | 5 rotas referidas por catálogo externo | Por confirmar | Bloqueado até existir URL válida |
@@ -1186,26 +1186,31 @@ consumo pelo MyBusApp.
 externamente; falhas não removem a última versão válida; CORS/cache
 funcionam no browser.
 
-### \[ \] M17 --- Automatização com GitHub Actions
+### \[~\] M17 --- Automatização com GitHub Actions
 
 **Objetivo:** executar automaticamente aquisição, transformação,
 validação e publicação.
 
--   [ ] Criar workflow programado e execução manual.
+-   [x] Criar execução semanal e manual em `.github/workflows/pages.yml`;
+    pushes para `main` continuam a publicar a aplicação sem descarregar feeds.
 -   [ ] Configurar secrets quando necessários; nunca guardar credenciais
     em ficheiros versionados.
--   [ ] Executar feeds por operador de forma isolada.
--   [ ] Executar generator e validações.
--   [ ] Publicar apenas datasets aprovados.
--   [ ] Evitar publicações sem alterações.
--   [ ] Gerar logs e resumo por operador.
--   [ ] Tornar falhas de atualização visíveis.
--   [ ] Definir frequência conforme a fonte oficial.
+-   [x] Executar o generator e validar ZIP, licença publicada, manifesto
+    versionado e ficheiros referenciados para Fertagus e Metro.
+-   [x] Publicar somente após a geração completa; um erro falha o workflow e
+    preserva o último deployment válido.
+-   [x] Evitar deployment agendado quando os hashes de ambos os feeds não
+    mudam; apresentar resumo por operador.
+-   [x] Tornar falhas de download, licença ou validação visíveis no workflow.
+-   [x] Agendar semanalmente.
+-   [ ] Confirmar frequência recomendada pelas fontes oficiais.
+-   [ ] Acrescentar Carris v2.11 depois de confirmar os termos dessa versão.
+-   [ ] Acrescentar CP só depois de obter autorização de redistribuição.
 -   [ ] Testar falhas de rede, feed inválido e erro de publicação.
 
-**Critérios:** workflow manual e programado funcionam; falha num
-operador não corrompe datasets dos restantes; última versão válida
-permanece disponível; execução auditável.
+**Estado:** implementação preparada; validar manualmente no GitHub Actions
+depois do push. **Critérios:** workflow manual e programado funcionam; falhas
+preservam o último deployment válido; execução auditável.
 
 ### \[ \] M18 --- Consolidação e qualidade
 
@@ -1365,32 +1370,33 @@ para a visibilidade do repositório, conta e limites aplicáveis.
       CARRIS, Fertagus e Metro, com ligações para as fontes e licença.
     - [x] Confirmar limites oficiais: artefacto Pages até 1 GB, timeout de
       deployment de 10 minutos e limite de tráfego indicativo de 100 GB/mês.
-      O repositório é público; ainda não há workflow nem execução no GitHub e
-      a configuração Pages não pôde ser consultada pela API pública.
-    - [x] Criar workflow manual `.github/workflows/pages.yml`; reescreve o
-      `base href` para `/MyBusApp/`, valida os ficheiros Pages e envia o
-      artefacto com os ficheiros ocultos incluídos. Ainda só existe localmente.
+      Os custos e o tráfego efetivo ainda não foram confirmados.
+    - [x] Criar workflow `.github/workflows/pages.yml` com publicação manual
+      e por push para `main`; reescreve o `base href` para `/MyBusApp/`, valida
+      os ficheiros Pages e envia o artefacto com os ficheiros ocultos incluídos.
     - [x] Validar localmente o subcaminho `/MyBusApp/`: a navegação para Metro
       e o regresso a Favoritos mantêm a base, as estações carregam e a
-      restauração da rota via `redirect` não apresenta erros de consola. O
-      fallback e o refresh no domínio Pages continuam por validar.
-    - [ ] Definir **Settings > Pages > Source: GitHub Actions** e validar a
-      integridade JavaScript no browser após o deployment.
-    - [ ] Publicar aplicação e dados validados num único artefacto.
-4.  [ ] **Fase 4 — Validação:** testar navegação, refresh, dados, desktop,
-    mobile, consola e condições de custo no endereço público.
-5.  [ ] **Fase 5 — Automatização:** só depois de aprovada a publicação
-    inicial, agendar atualizações GTFS e relatório por operador.
+      restauração da rota via `redirect` não apresenta erros de consola.
+    - [x] Configurar **Settings > Pages > Source: GitHub Actions** e publicar
+      aplicação e dados num único artefacto. O utilizador confirmou que o site
+      está publicado e funcional.
+4.  [~] **Fase 4 — Validação:** publicação verificada manualmente pelo
+    utilizador; testar ainda refresh direto, desktop/mobile, consola e
+    condições de custo no endereço público.
+5.  [~] **Fase 5 — Automatização:** preparar workflow semanal e manual para
+    atualizar feeds autorizados; falta validar a execução no GitHub Actions.
 6.  [ ] **Fase 6 — Operação:** documentar manutenção, diagnóstico e
     recuperação da última publicação válida.
 
-**Gate:** o utilizador autorizou a preparação, mas não a publicação. O
-deployment continua bloqueado: obter autorização/termos para o feed CP e a
-API da Carris Metropolitana, confirmar que a licença CARRIS registada para
-`v2.8` também cobre o endpoint `v2.11`, e atualizar os dados quando necessário
-antes de executar o workflow. Configurar a origem Pages como GitHub Actions
-nas definições do repositório antes de executar o workflow. Não houve commit,
-push, dispatch ou deployment.
+**Gate atual:** o deployment inicial está ativo. A automatização pública
+regenera Fertagus e Metro de Lisboa, cujos metadados oficiais indicam CC BY
+4.0; valida ZIP, manifesto e referências antes de publicar, e não faz novo
+deployment agendado quando os feeds não mudam. A revisão geral dos termos foi
+adiada durante a fase de testes por indicação do utilizador, mas isso não é
+autorização para redistribuir fontes sem licença confirmada. CP não é
+regenerado; Carris v2.11 fica fora da automatização até confirmar que os
+termos da versão v2.8 também se aplicam a esse endpoint. A aplicação atual
+continua a servir os dados existentes desses operadores sem os atualizar.
 Critérios completos e pressupostos a confirmar:
 [`publication.md`](publication.md).
 
