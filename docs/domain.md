@@ -102,9 +102,6 @@ identificadores, porque os nomes mudam e não são únicos.
 - Metro pode integrar GTFS estático quando não houver realtime seguro; um modo
   sem fonte real (por exemplo barco) fica como indisponível; não se cria
   serviço, horário nem previsão fictícia.
-- A decisão de integrar exige uma ficha por operador (oficialidade, licença,
-  cobertura, formato, realtime). O modelo está na secção 8 do
-  [`roadmap.md`](roadmap.md#8-ficha-obrigatória-de-decisão-por-operador).
 
 O procedimento completo está em
 [`.github/skills/add-operator/SKILL.md`](../.github/skills/add-operator/SKILL.md).

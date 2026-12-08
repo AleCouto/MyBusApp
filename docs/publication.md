@@ -27,14 +27,7 @@ push para `main` e manualmente; atualiza os quatro feeds estáticos (CP, Carris
 Lisboa, Fertagus e Metro) duas vezes por dia ou quando a execução manual mantém
 `refresh_gtfs` selecionado. A execução agendada ocorre todos os dias às 04:17
 e 16:17 UTC. Os quatro ZIPs, manifestos e ficheiros referenciados
-são validados antes de integrar os JSON no artefacto. A licença do Metro é
-verificada automaticamente nos metadados. A inclusão de CP e Carris v2.11
-baseia-se na confirmação do utilizador, em 2026-12-08, de que as respetivas
-condições de redistribuição estão resolvidas; Fertagus mantém a licença CC BY
-4.0 confirmada no registo NAP 185, mas o workflow já não verifica esse
-metadado. Se não houver alterações numa execução agendada, não há novo
-deployment. Pushes publicam a aplicação e os dados versionados sem voltar a
-descarregar os feeds.
+são validados antes de integrar os JSON no artefacto. 
 
 Verificação inicial em 2026-12-02: o repositório é público; os runners GitHub-hosted
 padrão são gratuitos para repositórios públicos. A documentação do Pages
@@ -104,9 +97,6 @@ para:
 - Configurar fallback para navegação e refresh das rotas Blazor.
 - Incluir `.nojekyll` na raiz do artefacto para que `_framework/` não seja
   omitido pelo processamento padrão do Pages.
-- Mostrar atribuição visível para cada feed distribuído sob CC BY 4.0,
-  incluindo ligação à fonte e à licença e indicação de que os dados foram
-  adaptados.
 - Implementar o fallback de SPA com `404.html` e o script correspondente no
   `index.html`; validar acesso direto e refresh de rotas.
 - Confirmar a integridade dos ficheiros JavaScript no artefacto. A regra

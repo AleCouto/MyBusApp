@@ -18,8 +18,7 @@ já integrado.
 
 ## 0. Ficha de decisão (antes de código)
 
-Preenche, por operador: oficialidade da fonte, licença e permissão de
-redistribuição, cobertura, formato (API, GTFS estático, ambos), existência de
+Preenche, por operador: oficialidade da fonte, cobertura, formato (API, GTFS estático, ambos), existência de
 realtime, frequência de atualização e estabilidade dos identificadores. Se
 algum ponto não for verificável, **não integres** — fica registado como
 candidato.

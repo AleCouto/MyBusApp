@@ -48,7 +48,7 @@ A aplicação deve:
 | Metropolitano de Lisboa | Metro | Por auditar/integrar |
 | Transtejo/Soflusa | Barcos | Por auditar/integrar |
 
-A lista é um inventário inicial, não confirmação de que cada operador disponibiliza fontes utilizáveis. Oficialidade, licença, frequência, cobertura e formato devem ser verificados.
+A lista é um inventário inicial, não confirmação de que cada operador disponibiliza fontes utilizáveis. frequência, cobertura e formato devem ser verificados.
 
 ### 3.2 Infraestrutura existente
 

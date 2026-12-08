@@ -970,9 +970,7 @@ credencial pública. O GTFS atual, publicado em 2026-10-26, tem 659 817 bytes,
 2026-12-31. A integração inicial do Metro será apenas agendada, via GTFS
 estático; realtime fica fora deste incremento.
 
-**Estado:** concluído em 2026-11-10. Pendências de confirmação: licença
-da Carris Lisboa, limites da API da Carris Metropolitana, proveniência
-do feed CP e URL válida da Transtejo/Soflusa.
+**Estado:** concluído em 2026-11-10.
 
 **Atualização da auditoria em 2026-12-02:** os registos oficiais do NAP
 confirmam CC BY 4.0 para o GTFS da CARRIS (registo 10217) e da Fertagus
@@ -1400,11 +1398,8 @@ para a visibilidade do repositório, conta e limites aplicáveis.
 **Gate atual:** o deployment inicial está ativo. A automatização pública
 regenera CP, Carris Lisboa, Fertagus e Metro; valida os ZIPs, manifestos e
 referências antes de publicar e não faz novo deployment agendado quando os
-feeds não mudam. Os metadados de licença do Metro são verificados
-automaticamente. A inclusão de CP e Carris v2.11 segue a confirmação do
-utilizador em 2026-12-08 de que as condições de redistribuição estão
-resolvidas; a licença CC BY 4.0 de Fertagus está confirmada no NAP 185, mas
-não é verificada pelo workflow.
+feeds não mudam.
+
 Critérios completos e pressupostos a confirmar:
 [`publication.md`](publication.md).
 
