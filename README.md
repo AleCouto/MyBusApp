@@ -22,9 +22,10 @@ externa é traduzida para modelos de domínio próprios.
   `TransitFavorite`.
 - **DTOs** (`Models/DTOs/`): representam o JSON bruto de cada API e isolam as
   mudanças externas do resto da aplicação.
-- **Serviços** (`Services/`): `IBusService` para autocarros, `ITrainService`
-  para comboios, `GtfsTrainService` como motor estático partilhado e
-  `FavoriteStore` para a persistência.
+- **Interfaces** (`Interfaces/`): contratos por modo, como `IBusService`,
+  `ITrainService` e `IMetroService`.
+- **Serviços** (`Services/`): implementações, `GtfsTrainService` como motor
+  estático partilhado e `FavoriteStore` para a persistência.
 
 A resolução de autocarros passa pelo `BusServiceRouter`, que tenta os providers
 por prioridade. CP e Fertagus são serviços ferroviários e não são modelados
@@ -201,15 +202,16 @@ MyBusApp/
 ├── .github/skills/               # Procedimentos: add-operator, gtfs-pipeline
 ├── Configuration/
 │   └── Configuration.cs          # Configuração tipada (ApiSettings)
+├── Interfaces/
+│   ├── IBusService.cs            # Contrato dos providers de autocarros
+│   ├── ITrainService.cs          # Contrato ferroviário
+│   └── IMetroService.cs          # Contrato do Metro
 ├── Models/
 │   ├── Domain/                   # Modelos Bus/Train e favoritos
 │   └── DTOs/                     # Objetos de transferência de dados (JSON)
 │       ├── CarrisMetropolitana/  # DTOs específicos da Carris Metropolitana
 │       └── Transitland/          # DTOs específicos do Transitland
 ├── Services/
-│   ├── IBusService.cs            # Contrato dos providers de autocarros
-│   ├── ITrainService.cs          # Contrato ferroviário
-│   ├── IMetroService.cs          # Contrato do Metro
 │   ├── BusServiceRouter.cs       # Prioridade e fallback entre autocarros
 │   ├── CarrisMetropolitanaService.cs
 │   ├── CarrisLisboaService.cs

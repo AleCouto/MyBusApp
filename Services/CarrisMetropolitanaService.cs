@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MyBusApp.Configuration;
+using MyBusApp.Interfaces;
 using MyBusApp.Models.Domain;
 using MyBusApp.Models.DTOs.CarrisMetropolitana;
 using MyBusApp.Utils;

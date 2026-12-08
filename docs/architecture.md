@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Verificado: 2026-12-02 @ `6f59081`
+> Verificado: 2026-12-08 @ `a7681ad`
 >
 > Descreve como o código **está**, não como devia estar. Se alterares a
 > estrutura, atualiza este ficheiro no mesmo commit. As regras de estilo e as
@@ -161,8 +161,8 @@ dotnet test MyBusApp.Tests/MyBusApp.Tests.csproj
 |---|---|
 | acrescentar um operador | skill `add-operator` |
 | gerar/atualizar dados GTFS | skill `gtfs-pipeline` |
-| mudar o contrato de autocarros | `Services/IBusService.cs` |
-| mudar o contrato de comboios | `Services/ITrainService.cs` |
+| mudar o contrato de autocarros | `Interfaces/IBusService.cs` |
+| mudar o contrato de comboios | `Interfaces/ITrainService.cs` |
 | mudar prioridade de fallback | `Services/BusServiceRouter.cs` |
 | mudar persistência de favoritos | `Services/FavoriteStore.cs` |
 | acrescentar configuração | `Configuration/Configuration.cs` + `wwwroot/appsettings.json` |

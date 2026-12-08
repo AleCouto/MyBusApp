@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using MyBusApp;
 using MyBusApp.Configuration;
+using MyBusApp.Interfaces;
 using MyBusApp.Services;
 using MyBusApp.Utils;
 

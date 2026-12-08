@@ -1,4 +1,5 @@
 using MyBusApp.Models.Domain;
+using MyBusApp.Interfaces;
 using MyBusApp.Services;
 using Xunit;
 

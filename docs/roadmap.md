@@ -945,7 +945,7 @@ programadas e realtime, priorizando a consulta de partidas.
 | Operador/fonte | Programado | Realtime | Licença/termos | Cobertura e identificadores | Generator | Riscos e limitações |
 |---|---|---|---|---|---|---|
 | Carris Metropolitana | GTFS oficial em `https://api.carrismetropolitana.pt/gtfs` (74 MB, HTTP 200) | API REST v2 própria, já integrada | O [registo NAP 175](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/175?local=en) da API indica «No licence – No contract»; obter termos/autorização antes de publicar | Rede da AML; IDs técnicos com prefixo de operador | Compatível; feed grande | Termos da API por confirmar; feed pesado |
-| Carris Lisboa | GTFS oficial no gateway `v2.11` (em uso) | GTFS-RT listado em catálogo externo (`mdb-2930`), endpoint não verificado | [Registo NAP 10217](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/10217?local=en): CC BY 4.0; o URL registado é `v2.8`, enquanto a app usa `v2.11` | Rede de Lisboa; IDs estáveis | Compatível (em uso) | Confirmar que os termos do registo cobrem a versão atual; realtime por confirmar |
+| Carris Lisboa | GTFS (em uso) | GTFS-RT listado em catálogo externo (`mdb-2930`), endpoint não verificado | [Registo NAP 10217](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/10217?local=en): CC BY 4.0; o URL registado é `v2.8`, enquanto a app usa `v2.11` | Rede de Lisboa; IDs estáveis | Compatível (em uso) | Confirmar que os termos do registo cobrem a versão atual; realtime por confirmar |
 | CP | GTFS oficial no [NAP 176](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/176?local=en): `https://publico.cp.pt/gtfs/gtfs.zip` | Não identificado | | Nacional; origem do dataset local atual não comprovada | Compatível com o generator | Não regenerar nem publicar sem licença/autorização |
 | Fertagus | GTFS oficial em `https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip` (87 KB, HTTP 200; 3 rotas, 14 paragens, 260 viagens; calendário 2026-09-14 a 2027-03-14) | Não identificado | CC BY 4.0 confirmado no [registo NAP 185](https://nap-portugal.imt-ip.pt/API/api/MultimodalSupplies/185?local=en) | Linha Pragal–Setúbal | Compatível; `route_short_name` uniforme («Fertagus») agrupa numa linha lógica | Sem realtime |
 | Metropolitano de Lisboa | GTFS oficial em dados.gov.pt (660 KB, HTTP 200; 4 rotas, 74 paragens, 2 542 viagens; calendário 2026) | API oficial de tempos de espera e estado de linhas, mas requer token Bearer | CC BY 4.0 | Rede do Metro de Lisboa | Compatível | A credencial não pode ficar numa app sem backend; modo novo |
@@ -1376,8 +1376,6 @@ para a visibilidade do repositório, conta e limites aplicáveis.
       endereço local de desenvolvimento.
     - [x] Desativar compressão Blazor e Static Web Assets em `Release`; um
       publish limpo gera zero `.br`/`.gz` e tem cerca de 332 MB.
-    - [x] Mostrar na aplicação a atribuição CC BY 4.0 dos feeds GTFS da
-      CARRIS, Fertagus e Metro, com ligações para as fontes e licença.
     - [x] Confirmar limites oficiais: artefacto Pages até 1 GB, timeout de
       deployment de 10 minutos e limite de tráfego indicativo de 100 GB/mês.
       Os custos e o tráfego efetivo ainda não foram confirmados.

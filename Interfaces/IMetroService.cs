@@ -1,6 +1,6 @@
 using MyBusApp.Models.Domain;
 
-namespace MyBusApp.Services;
+namespace MyBusApp.Interfaces;
 
 public interface IMetroService
 {

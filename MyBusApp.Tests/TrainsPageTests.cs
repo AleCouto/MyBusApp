@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using MyBusApp.Interfaces;
 using MyBusApp.Models.Domain;
 using MyBusApp.Pages;
 using MyBusApp.Services;
