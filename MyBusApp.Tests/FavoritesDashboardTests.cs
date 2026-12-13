@@ -76,6 +76,36 @@ public sealed class FavoritesDashboardTests
     }
 
     [Fact]
+    public async Task Dashboard_ShowsAtMostFourBusDeparturesAndPlacesActionsBelowThem()
+    {
+        TransitFavorite[] favorites =
+        [
+            new(FavoriteTransportMode.Bus, FavoriteProvider.Metropolitana, "many", "Paragem", "4725", DirectionId: "dir-test")
+        ];
+        await using var provider = CreateProvider(
+            favorites,
+            new FavoriteBusService(),
+            TimeProvider.System,
+            new MemoryJsModule(),
+            300);
+        await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
+
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var component = await renderer.RenderComponentAsync<FavoritesDashboard>();
+            return component.ToHtmlString();
+        });
+
+        Assert.Equal(4, Regex.Matches(html, "<strong").Count);
+        Assert.Contains("row-cols-4 row-cols-md-3 row-cols-xl-5", html);
+        Assert.Contains("departure-meta", html);
+        Assert.Contains("d-flex gap-2 gap-sm-4", html);
+        var footerIndex = html.IndexOf("card-footer", StringComparison.Ordinal);
+        Assert.True(footerIndex > html.LastIndexOf("</strong>", StringComparison.Ordinal), html);
+        Assert.True(html.IndexOf("Ver mais partidas", StringComparison.Ordinal) > footerIndex, html);
+    }
+
+    [Fact]
     public async Task Dashboard_DoesNotShowEmptyStateAfterInitialStorageReadFailureAndCanRetry()
     {
         var jsModule = new MemoryJsModule();
@@ -863,15 +893,16 @@ public sealed class FavoritesDashboardTests
             Assert.Contains("flex-lg-row", classes);
         });
 
-        var actionClasses = Regex.Matches(html, "<div class=\"(d-flex flex-wrap gap-1 flex-shrink-0[^\"]*)\"")
-            .Select(match => match.Groups[1].Value)
+        var footerIndexes = Regex.Matches(html, "card-footer")
+            .Select(match => match.Index)
             .ToList();
-        Assert.Equal(2, actionClasses.Count);
-        Assert.All(actionClasses, classes =>
-        {
-            Assert.Contains("align-self-end", classes);
-            Assert.Contains("align-self-lg-center", classes);
-        });
+        var moreLinksIndexes = Regex.Matches(html, ">\\s*Ver mais partidas\\s*</a>")
+            .Select(match => match.Index)
+            .ToList();
+        Assert.Equal(2, footerIndexes.Count);
+        Assert.Equal(2, moreLinksIndexes.Count);
+        Assert.All(Enumerable.Range(0, footerIndexes.Count), index =>
+            Assert.True(moreLinksIndexes[index] > footerIndexes[index]));
     }
 
     private static ServiceProvider CreateProvider(
@@ -942,6 +973,15 @@ public sealed class FavoritesDashboardTests
                 {
                     new("4725", "Destino agrupado", "12:00", false),
                     new("4725", "Destino agrupado", "12:10", false)
+                });
+            if (stopId == "many")
+                return Task.FromResult(new List<BusArrival>
+                {
+                    new("4725", "Destino", "23:55", false),
+                    new("4725", "Destino", "23:56", false),
+                    new("4725", "Destino", "23:57", false),
+                    new("4725", "Destino", "23:58", false),
+                    new("4725", "Destino", "23:59", false)
                 });
 
             return Task.FromResult(new List<BusArrival>

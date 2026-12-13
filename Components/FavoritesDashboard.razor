@@ -11,8 +11,8 @@
 @inject IConfiguration Configuration
 @inject TimeProvider TimeProvider
 
-<section class="row w-100 justify-content-center mb-4" aria-labelledby="favorites-heading">
-    <div class="col-12 col-lg-10">
+<section class="row justify-content-center mb-4" aria-labelledby="favorites-heading">
+    <div class="col-12 col-lg-10 px-1 px-sm-2">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 id="favorites-heading" class="h4 mb-0">Próximas partidas</h2>
             <button class="btn btn-outline-primary btn-sm" @onclick="RefreshAsync" disabled="@(!hasLoadedFavorites || isLoading)">
@@ -66,7 +66,7 @@
                                 <small class="text-muted d-block mb-1">@GetProviderName(entry.Favorite.Provider) · @GetModeName(entry.Favorite.Mode)</small>
                                 @if (entry.Favorite.Mode == FavoriteTransportMode.Bus)
                                 {
-                                    <div class="d-flex flex-column flex-sm-row gap-2 gap-sm-4">
+                                    <div class="d-flex gap-2 gap-sm-4">
                                         <div>
                                             <small class="text-muted">Linha</small>
                                             <div class="fw-semibold">@(string.IsNullOrWhiteSpace(entry.Favorite.LineNumber) ? "Indisponível" : entry.Favorite.LineNumber)</div>
@@ -99,40 +99,6 @@
                                 {
                                     <h3 class="h6 mb-1">@GetFavoriteTitle(entry)</h3>
                                 }
-                            </div>
-                            <div class="d-flex flex-wrap gap-1 flex-shrink-0 align-self-end align-self-lg-center">
-                                <a class="btn btn-outline-primary btn-sm"
-                                   href="@GetFavoriteUrl(entry)"
-                                   aria-label="Ver mais partidas para @GetFavoriteTitle(entry)">
-                                    Ver mais partidas
-                                </a>
-                                <button class="btn btn-outline-secondary btn-sm"
-                                        title="Mover favorito para cima"
-                                        aria-label="Mover @GetFavoriteTitle(entry) para cima"
-                                        disabled="@(index == 0 || isLoading)"
-                                        @onclick="() => MoveAsync(entry.Favorite, -1)">
-                                    <svg class="d-block" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
-                                        <path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" />
-                                    </svg>
-                                </button>
-                                <button class="btn btn-outline-secondary btn-sm"
-                                        title="Mover favorito para baixo"
-                                        aria-label="Mover @GetFavoriteTitle(entry) para baixo"
-                                        disabled="@(index == entries.Count - 1 || isLoading)"
-                                        @onclick="() => MoveAsync(entry.Favorite, 1)">
-                                    <svg class="d-block" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
-                                        <path d="M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z" />
-                                    </svg>
-                                </button>
-                                <button class="btn btn-outline-danger btn-sm"
-                                        title="Remover favorito"
-                                        aria-label="Remover @GetFavoriteTitle(entry)"
-                                        disabled="@isLoading"
-                                        @onclick="() => RemoveAsync(entry.Favorite)">
-                                    <svg class="d-block text-danger" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
-                                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
-                                    </svg>
-                                </button>
                             </div>
                         </div>
                         @if (entry.State == FavoriteQueryState.Loading && entry.LastSuccessfulState is null)
@@ -205,6 +171,8 @@
                             {
                                 <ul class="list-group list-group-flush">
                                     @foreach (var group in entry.BusArrivals
+                                        .OrderBy(arrival => GetMinutesUntil(arrival.DisplayTime))
+                                        .Take(4)
                                         .GroupBy(GetBusDestinationLabel)
                                         .OrderBy(group => group.Min(arrival => GetMinutesUntil(arrival.DisplayTime))))
                                     {
@@ -215,20 +183,20 @@
                                                     <div class="fw-semibold text-break">@group.Key</div>
                                                 </div>
                                                 <div class="col-12 col-md-9">
-                                                    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 justify-content-md-end">
+                                                    <div class="row row-cols-4 row-cols-md-3 row-cols-xl-5 g-1 g-sm-2 justify-content-md-end">
                                                         @foreach (var arrival in group)
                                                         {
                                                             <div class="col">
                                                                 <div class="text-start text-md-end">
-                                                                    <strong class="@(arrival.IsRealTime ? "text-success" : "text-dark")">
+                                                                    <strong class="@(arrival.IsRealTime ? "text-success" : "text-dark") text-nowrap">
                                                                         @if (arrival.IsRealTime)
                                                                         {
                                                                             <span class="me-1" aria-hidden="true">🟢</span>
                                                                         }
                                                                         @arrival.DisplayTime
                                                                     </strong>
-                                                                    <div><small class="text-muted">@(arrival.IsRealTime ? "Tempo real" : "Agendado")</small></div>
-                                                                    <div><small class="text-muted">@GetRemainingLabel(arrival.DisplayTime)</small></div>
+                                                                    <div><small class="departure-meta text-muted">@(arrival.IsRealTime ? "Tempo real" : "Agendado")</small></div>
+                                                                    <div><small class="departure-meta text-muted">@GetRemainingLabel(arrival.DisplayTime)</small></div>
                                                                 </div>
                                                             </div>
                                                         }
@@ -253,14 +221,14 @@
                                                     <div class="fw-semibold text-break">@group.Key.Destination</div>
                                                 </div>
                                                 <div class="col-12 col-md-9">
-                                                    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 justify-content-md-end">
+                                                    <div class="row row-cols-4 row-cols-md-3 row-cols-xl-5 g-1 g-sm-2 justify-content-md-end">
                                                         @foreach (var departure in group)
                                                         {
                                                             <div class="col">
                                                                 <div class="text-start text-md-end">
-                                                                    <strong>@departure.DisplayTime</strong>
-                                                                    <div><small class="text-muted">Agendado</small></div>
-                                                                    <div><small class="text-muted">@GetRemainingLabel(departure.DisplayTime)</small></div>
+                                                                    <strong class="text-nowrap">@departure.DisplayTime</strong>
+                                                                    <div><small class="departure-meta text-muted">Agendado</small></div>
+                                                                    <div><small class="departure-meta text-muted">@GetRemainingLabel(departure.DisplayTime)</small></div>
                                                                 </div>
                                                             </div>
                                                         }
@@ -285,14 +253,14 @@
                                                     <div class="fw-semibold text-break">@group.Key.Destination</div>
                                                 </div>
                                                 <div class="col-12 col-md-9">
-                                                    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 justify-content-md-end">
+                                                    <div class="row row-cols-4 row-cols-md-3 row-cols-xl-5 g-1 g-sm-2 justify-content-md-end">
                                                         @foreach (var departure in group)
                                                         {
                                                             <div class="col">
                                                                 <div class="text-start text-md-end">
-                                                                    <strong>@departure.DisplayTime</strong>
-                                                                    <div><small class="text-muted">Agendado</small></div>
-                                                                    <div><small class="text-muted">@GetRemainingLabel(departure.DisplayTime)</small></div>
+                                                                    <strong class="text-nowrap">@departure.DisplayTime</strong>
+                                                                    <div><small class="departure-meta text-muted">Agendado</small></div>
+                                                                    <div><small class="departure-meta text-muted">@GetRemainingLabel(departure.DisplayTime)</small></div>
                                                                 </div>
                                                             </div>
                                                         }
@@ -310,6 +278,40 @@
                                 </div>
                             }
                         }
+                        <div class="card-footer d-flex justify-content-end gap-1">
+                            <a class="btn btn-outline-primary btn-sm"
+                               href="@GetFavoriteUrl(entry)"
+                               aria-label="Ver mais partidas para @GetFavoriteTitle(entry)">
+                                Ver mais partidas
+                            </a>
+                            <button class="btn btn-outline-secondary btn-sm"
+                                    title="Mover favorito para cima"
+                                    aria-label="Mover @GetFavoriteTitle(entry) para cima"
+                                    disabled="@(index == 0 || isLoading)"
+                                    @onclick="() => MoveAsync(entry.Favorite, -1)">
+                                <svg class="d-block" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" />
+                                </svg>
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm"
+                                    title="Mover favorito para baixo"
+                                    aria-label="Mover @GetFavoriteTitle(entry) para baixo"
+                                    disabled="@(index == entries.Count - 1 || isLoading)"
+                                    @onclick="() => MoveAsync(entry.Favorite, 1)">
+                                <svg class="d-block" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z" />
+                                </svg>
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm"
+                                    title="Remover favorito"
+                                    aria-label="Remover @GetFavoriteTitle(entry)"
+                                    disabled="@isLoading"
+                                    @onclick="() => RemoveAsync(entry.Favorite)">
+                                <svg class="d-block text-danger" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                                </svg>
+                            </button>
+                        </div>
                     </article>
                 }
             </div>
@@ -527,7 +529,7 @@
                     return;
                 var sortedMetroDepartures = metroDepartures
                     .OrderBy(departure => GetMinutesUntil(departure.DisplayTime))
-                    .Take(5)
+                    .Take(4)
                     .ToList();
                 entry.MetroDepartures = sortedMetroDepartures;
                 SetSuccessfulState(entry, sortedMetroDepartures.Count > 0);
@@ -578,7 +580,7 @@
                 return;
             var sortedDepartures = departures
                 .OrderBy(departure => GetMinutesUntil(departure.DisplayTime))
-                .Take(5)
+                .Take(4)
                 .ToList();
             entry.TrainDepartures = sortedDepartures;
             SetSuccessfulState(entry, sortedDepartures.Count > 0);
@@ -819,7 +821,7 @@
 
         return minutes <= 1
             ? "em breve"
-            : $"daqui a {Math.Ceiling(minutes)} min";
+            : $"{Math.Ceiling(minutes)} min";
     }
 
     private static double GetMinutesUntil(string displayTime)
