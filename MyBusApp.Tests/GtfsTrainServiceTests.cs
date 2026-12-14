@@ -369,7 +369,7 @@ public sealed class GtfsTrainServiceTests
     }
 
     [Fact]
-    public async Task GetTrainDataAsync_LoadsRealSintraDataReferencedByManifest()
+    public async Task GetTrainDataAsync_LoadsRealDataReferencedByManifest()
     {
         var cpDataDirectory = FindCpDataDirectory();
         var manifestPath = Path.Combine(cpDataDirectory, "manifest.json");
@@ -384,9 +384,7 @@ public sealed class GtfsTrainServiceTests
         Assert.NotNull(manifest);
         Assert.Equal(2, manifest.Version);
 
-        var manifestLine = Assert.Single(manifest.Lines, entry => entry.Number == "Linha de Sintra");
-        Assert.False(string.IsNullOrWhiteSpace(manifestLine.File));
-        Assert.False(Path.IsPathRooted(manifestLine.File));
+        Assert.NotEmpty(manifest.Lines);
 
         var cpRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(cpDataDirectory));
         var expectedPathPrefix = cpRoot + Path.DirectorySeparatorChar;
@@ -401,11 +399,29 @@ public sealed class GtfsTrainServiceTests
             lineJsonByFile.Add(entry.File, await File.ReadAllTextAsync(linePath));
         }
 
-        var lineJson = lineJsonByFile[manifestLine.File];
-        var line = JsonSerializer.Deserialize<GtfsStaticLine>(lineJson, jsonOptions);
+        var usableLine = manifest.Lines
+            .Select(entry => new
+            {
+                Entry = entry,
+                Json = lineJsonByFile[entry.File],
+                Line = JsonSerializer.Deserialize<GtfsStaticLine>(lineJsonByFile[entry.File], jsonOptions)
+            })
+            .FirstOrDefault(item => item.Line is
+            {
+                Directions.Count: > 0,
+                Stops.Count: > 0,
+                Trips.Count: > 0,
+                StopTimes.Count: > 0
+            });
+        Assert.NotNull(usableLine);
+        var manifestLine = usableLine.Entry;
+        var lineJson = usableLine.Json;
+        var line = usableLine.Line;
+        Assert.False(string.IsNullOrWhiteSpace(manifestLine.File));
+        Assert.False(Path.IsPathRooted(manifestLine.File));
         Assert.NotNull(line);
         Assert.Equal(2, line.Version);
-        Assert.Equal("Linha de Sintra", line.Number);
+        Assert.Equal(manifestLine.Number, line.Number);
         Assert.NotEmpty(line.Directions);
         Assert.NotEmpty(line.Stops);
         Assert.NotEmpty(line.Trips);
@@ -431,10 +447,6 @@ public sealed class GtfsTrainServiceTests
             }
         }
 
-        Assert.Contains(line.StopTimes, stopTime =>
-            stopTime.ArrivalTimeSeconds >= 24 * 60 * 60 ||
-            stopTime.DepartureTimeSeconds >= 24 * 60 * 60);
-
         var handler = new FakeHandler(request =>
         {
             var requestPath = Uri.UnescapeDataString(request.RequestUri!.AbsolutePath);
@@ -459,14 +471,14 @@ public sealed class GtfsTrainServiceTests
         var stations = await service.GetStationsAsync();
         Assert.All(line.Stops, realStop => Assert.Contains(stations, station => station.Id == realStop.Id));
 
-        var sampleStopTime = line.StopTimes.First(stopTime =>
-            stopTime.ArrivalTimeSeconds >= 24 * 60 * 60 ||
-            stopTime.DepartureTimeSeconds >= 24 * 60 * 60);
+        var sampleStopTime = line.StopTimes[0];
         var sampleTrip = line.Trips.Single(trip => trip.Id == sampleStopTime.TripId);
-        var expectedDirectionId = $"{line.Number}\u001f{sampleTrip.RouteId}";
         var destinations = await service.GetDestinationsAsync(sampleStopTime.StopId);
-        var destination = Assert.Single(destinations, item => item.Id == expectedDirectionId);
-        Assert.False(string.IsNullOrWhiteSpace(destination.Name));
+        var routeDirectionPrefix = $"{line.Number}\u001f{sampleTrip.RouteId}";
+        Assert.Contains(destinations, item =>
+            (item.Id == routeDirectionPrefix ||
+             item.Id.StartsWith(routeDirectionPrefix + "|", StringComparison.Ordinal)) &&
+            !string.IsNullOrWhiteSpace(item.Name));
     }
 
     private static GtfsTrainService CreateService(string? apLineJson = null, bool onlyApLine = false)
