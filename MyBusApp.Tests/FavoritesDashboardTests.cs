@@ -795,6 +795,8 @@ public sealed class FavoritesDashboardTests
         Assert.Equal(["Fertagus\u001fA_0|0"], fertagusService.RequestedDirectionIds);
         var decodedHtml = System.Net.WebUtility.HtmlDecode(html);
         Assert.Contains("Destino: Setúbal", decodedHtml);
+        Assert.Contains("Destino</small>", decodedHtml);
+        Assert.DoesNotContain("badge bg-primary", html);
         Assert.Contains("Fertagus · Comboios", decodedHtml);
         Assert.Contains("Partida para Setúbal", decodedHtml);
     }
