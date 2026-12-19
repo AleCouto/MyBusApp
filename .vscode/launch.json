@@ -13,12 +13,6 @@
             "host": "browser",
             "sourceMaps": true,
             "timeout": 30000
-        },
-        {
-            "name": ".NET Core Attach",
-            "type": "coreclr",
-            "request": "attach"
         }
-
     ]
 }
